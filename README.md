@@ -4,7 +4,7 @@ An ecosystem simulator that runs in the browser. You generate an island with for
 
 ## Status
 
-Built and tested, not deployed yet. See [PROGRESS.md](PROGRESS.md).
+Live: https://life-web-smoky.vercel.app See [PROGRESS.md](PROGRESS.md).
 
 ## Run it
 

@@ -4,7 +4,7 @@ Last updated: 2026-12-25
 
 ## State
 
-Phases 0 to 6 are built and merged into the default branch. The owner deploys on Vercel; no deployment is verified yet.
+Phases 0 to 6 are built and merged into the default branch. Live on Vercel: https://life-web-smoky.vercel.app. Commit `191cfdb`, 2026-12-25.
 
 | Phase | Scope | Status |
 |---|---|---|
@@ -14,7 +14,7 @@ Phases 0 to 6 are built and merged into the default branch. The owner deploys on
 | 3 | Animals, tuning, survey, benchmark | Done |
 | 4 | Inspector, interventions, metrics, charts, events | Done |
 | 5 | Persistence, import, export, recovery | Done |
-| 6 | Speed, accessibility, offline, deployment | Done except the deployment (AC-08) |
+| 6 | Speed, accessibility, offline, deployment | Done; AC-08 still needs a check by hand |
 
 ## Test results, 2026-12-25
 
@@ -26,6 +26,7 @@ Phases 0 to 6 are built and merged into the default branch. The owner deploys on
 | `npm test` | 60 passed |
 | `npm run e2e` (Chromium, 360 × 800 and 1280 × 800) | 22 passed |
 | axe-core, by hand | 0 findings |
+| The same 22 end-to-end tests against https://life-web-smoky.vercel.app, offline reload included | 22 passed |
 | Update notice across two builds, by hand | Saves, reloads, new version runs |
 | `cargo audit`, `npm audit` | 0 findings |
 
@@ -35,7 +36,7 @@ Survey and speed: [SCIENTIFIC_MODEL](docs/SCIENTIFIC_MODEL.md) and [TEST_PLAN](d
 
 | Item | Effect |
 |---|---|
-| Import the repository on Vercel | Needed for AC-08; steps in [DEPLOYMENT](docs/DEPLOYMENT.md) |
+| Open the live address by hand, online and offline | Last step of AC-08 |
 | Try it on a real phone | Speed was measured only in a container without a GPU |
 | Name the license (MIT suggested; the repository is public) | It has none |
 | Choose an icon | The hexagon is a placeholder |
@@ -44,7 +45,6 @@ Survey and speed: [SCIENTIFIC_MODEL](docs/SCIENTIFIC_MODEL.md) and [TEST_PLAN](d
 
 - Firefox, Safari, a real phone, a screen reader.
 - Survival beyond five years, and on the 96 and 288 maps.
-- The build on Vercel itself. The script was run in a clean clone without Rust, not in the Vercel image.
 
 ## Known limits
 

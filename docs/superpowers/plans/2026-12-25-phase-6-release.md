@@ -28,4 +28,4 @@
 - [x] **6. Storage safety.** Ask for persistent storage after the first world.
 - [x] **7. Deployment.** `web/vercel.json` and `scripts/vercel-build.sh`.
 - [x] **8. Audits and documents.**
-- [ ] **9. AC-08.** Open the deployed address by hand, online and offline. Needs the owner to import the repository on Vercel.
+- [ ] **9. AC-08.** Open the deployed address by hand, online and offline. Deployed and passing the automated tests; the check by hand is left to the owner.

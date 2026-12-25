@@ -1,6 +1,6 @@
 # Deployment
 
-**Nothing is deployed.** The owner deploys it on Vercel.
+Live: https://life-web-smoky.vercel.app (Vercel project `life-web`).
 
 ## Prerequisites
 

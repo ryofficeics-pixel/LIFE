@@ -80,7 +80,7 @@ Numbers are targets. Measurements are in [TEST_PLAN](TEST_PLAN.md); no real phon
 
 ### Status, 2026-12-25
 
-AC-01 to AC-07 pass in automated tests. AC-08 is open: nothing is deployed.
+AC-01 to AC-07 pass in automated tests. AC-08: the live address passes the same tests, offline included; the check by hand is open.
 
 ## Risks
 
