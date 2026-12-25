@@ -28,5 +28,5 @@
 | D24 | Import is checked by loading it, no separate check call | A `check` request | One code path decides what is a valid world |
 | D25 | No raw export of a world whose saves are all damaged | Raw export | Nothing can read such a file; the records stay in the browser |
 | D26 | `glob` override under `workbox-build` | Accept 4 moderate audit findings | Build-time only, and the build and offline test pass with it |
-| D27 | Deploy job on the default branch, only when Pages is on | Job on `main` | The repository has no `main` |
+| D27 | Deploy job on the default branch; it fails while Pages is off | Job on `main`; skipping while Pages is off | The repository has no `main`; a skipped job stays skipped when it is run again |
 | D28 | Hexagon icon as a placeholder | Generated logo | A logo is the owner's choice |

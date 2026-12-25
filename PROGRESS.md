@@ -4,7 +4,7 @@ Last updated: 2026-12-25
 
 ## State
 
-Phases 0 to 6 are built on branch `claude/bold-rubin-s1wilu`. Nothing is deployed.
+Phases 0 to 6 are built and merged into the default branch. Nothing is deployed until GitHub Pages is on.
 
 | Phase | Scope | Status |
 |---|---|---|
@@ -35,7 +35,7 @@ Survey and speed: [SCIENTIFIC_MODEL](docs/SCIENTIFIC_MODEL.md) and [TEST_PLAN](d
 
 | Item | Effect |
 |---|---|
-| Turn on GitHub Pages (Settings, Pages, Source: GitHub Actions) and merge the branch | Needed for AC-08; steps in [DEPLOYMENT](docs/DEPLOYMENT.md) |
+| Turn on GitHub Pages (Settings, Pages, Source: GitHub Actions), then re-run CI | Needed for AC-08; steps in [DEPLOYMENT](docs/DEPLOYMENT.md) |
 | Try it on a real phone | Speed was measured only in a container without a GPU |
 | Name the license (MIT suggested; the repository is public) | It has none |
 | Choose an icon | The hexagon is a placeholder |

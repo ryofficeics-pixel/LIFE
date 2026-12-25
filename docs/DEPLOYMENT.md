@@ -1,6 +1,6 @@
 # Deployment
 
-**Nothing is deployed.** The deploy job exists and has never run.
+**Nothing is deployed.** The deploy job needs GitHub Pages, which is off.
 
 ## Prerequisites
 
@@ -31,10 +31,10 @@ CI uses the same setting, so its tests cover the file that would be deployed.
 
 Static files only: GitHub Pages through GitHub Actions, with Vite `base: '/LIFE/'`.
 
-The `deploy` job in `.github/workflows/ci.yml` publishes the tested build after a push to the default branch, but only when Pages is on. To turn it on:
+The `deploy` job in `.github/workflows/ci.yml` publishes the tested build after a push to the default branch. It fails while Pages is off. To turn it on:
 
 1. Repository Settings, Pages, Source: GitHub Actions.
-2. Merge the work into the default branch, or run CI on it again.
+2. Actions, newest CI run on the default branch, Re-run all jobs.
 
 The address will be `https://ryofficeics-pixel.github.io/LIFE/`. Alternative: Vercel with `base: '/'`.
 
