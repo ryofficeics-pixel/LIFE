@@ -1,29 +1,96 @@
-use crate::rng::Rng;
+use crate::{Grid, Params, Rng};
 use serde::{Deserialize, Serialize};
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(try_from = "u8", into = "u8")]
+#[repr(u8)]
+pub enum Terrain {
+    Soil = 0,
+    Water = 1,
+    Rock = 2,
+}
+
+impl From<Terrain> for u8 {
+    fn from(terrain: Terrain) -> Self {
+        terrain as u8
+    }
+}
+
+impl TryFrom<u8> for Terrain {
+    type Error = String;
+
+    fn try_from(code: u8) -> Result<Self, String> {
+        match code {
+            0 => Ok(Self::Soil),
+            1 => Ok(Self::Water),
+            2 => Ok(Self::Rock),
+            _ => Err(format!("unknown terrain {code}")),
+        }
+    }
+}
 
 /// Cell state as parallel arrays, row by row. Odd rows are shifted right by half a cell.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct World {
+    pub terrain: Vec<Terrain>,
     pub elevation: Vec<f64>,
     pub fertility: Vec<f64>,
+    /// Soil water, mm.
+    pub water: Vec<f64>,
+    /// Grass dry matter, kg.
+    pub grass: Vec<f64>,
 }
 
 impl World {
-    pub fn generate(size: u16, rng: &mut Rng) -> Self {
+    pub fn generate(size: u16, rng: &mut Rng, p: &Params) -> Self {
+        let elevation = noise(size, 10.0, rng);
+        let fertility = noise(size, 7.0, rng);
+        let terrain: Vec<Terrain> = elevation
+            .iter()
+            .map(|&e| match e {
+                e if e < p.sea_level => Terrain::Water,
+                e if e > p.rock_line => Terrain::Rock,
+                _ => Terrain::Soil,
+            })
+            .collect();
+        let grass = terrain
+            .iter()
+            .zip(&fertility)
+            .map(|(&t, &f)| match t {
+                Terrain::Soil => p.grass_capacity * f / 2.0,
+                _ => 0.0,
+            })
+            .collect();
         Self {
-            elevation: noise(size, 10.0, rng),
-            fertility: noise(size, 7.0, rng),
+            water: vec![p.shore_water; terrain.len()],
+            terrain,
+            elevation,
+            fertility,
+            grass,
         }
     }
 
-    pub fn validate(&self, size: u16) -> Result<(), String> {
-        let cells = usize::from(size) * usize::from(size);
-        if self.elevation.len() != cells || self.fertility.len() != cells {
+    pub fn near_water(&self, grid: Grid, cell: usize) -> bool {
+        grid.neighbours(cell)
+            .any(|n| self.terrain[n] == Terrain::Water)
+    }
+
+    pub fn validate(&self, size: u16, p: &Params) -> Result<(), String> {
+        let cells = Grid::new(size).cells();
+        let fields = [
+            (&self.elevation, 1.0),
+            (&self.fertility, 1.0),
+            (&self.water, 100.0),
+            (&self.grass, p.grass_capacity),
+        ];
+        if self.terrain.len() != cells || fields.iter().any(|(f, _)| f.len() != cells) {
             return Err(format!("expected {cells} cells per field"));
         }
-        let unit = |values: &[f64]| values.iter().all(|v| (0.0..=1.0).contains(v));
-        if !unit(&self.elevation) || !unit(&self.fertility) {
+        if fields
+            .iter()
+            .any(|(f, max)| f.iter().any(|v| !(0.0..=*max).contains(v)))
+        {
             return Err("cell value out of range".into());
         }
         Ok(())
