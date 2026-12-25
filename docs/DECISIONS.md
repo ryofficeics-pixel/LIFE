@@ -16,6 +16,6 @@
 | D12 | No state library | Redux, Zustand | Context is enough |
 | D13 | Vite 8, React 19, TypeScript 7.1, Vitest 5, Playwright 1.66 | Older majors | Passed the spike together |
 | D14 | Anti-slop vendored, Superpowers declared as plugin | Vendor both; installer script | Superpowers uses session hooks, anti-slop is plain skill files; no third-party script run |
-| D15 | Ponytail not substituted | Silently install another author's repo | Named repo is 404; owner decides |
+| D15 | Ponytail from `DietrichGebert/ponytail` | `miqdadbadjuber/ponytail` | Listed URL is 404; owner confirmed the replacement |
 | D16 | Trees and birds after v1 | Include now | Master prompt species list is grass, rabbit, deer, wolf |
 | D17 | Waterfall documents, then iterations without approval gates | Superpowers design approval gate | Owner said to proceed without routine approval |

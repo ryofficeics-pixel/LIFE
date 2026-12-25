@@ -1,6 +1,6 @@
 # Progress
 
-Last updated: 2026-12-24
+Last updated: 2026-12-25
 
 ## State
 
@@ -26,9 +26,11 @@ Phase 0 complete (documents). No product code.
 
 | Item | Effect |
 |---|---|
-| `miqdadbadjuber/ponytail` is 404. Likely intended: `DietrichGebert/ponytail` (MIT). Confirm? | Ponytail not installed |
-| Choose a license | Repo has none |
-| Choose hosting (default: GitHub Pages) | Needed in Phase 6 |
+| Name the license (MIT suggested; repo is public) | Repo has none |
+
+Hosting: GitHub Pages (owner approved). Hex grid and post-v1 trees and birds approved.
+
+First session of Phase 1: confirm the Superpowers and Ponytail plugins loaded.
 
 ## Verified
 

@@ -29,7 +29,7 @@ CI should keep `wasm-opt` on if its download works. Measure the size either way.
 
 ## Hosting
 
-Static files only. Default: GitHub Pages through GitHub Actions, with Vite `base: '/LIFE/'`. Pages for a private repository depends on the owner's GitHub plan. Alternative: Vercel with `base: '/'`.
+Static files only. Default: GitHub Pages through GitHub Actions, with Vite `base: '/LIFE/'`. The repository is public, so Pages is available. Alternative: Vercel with `base: '/'`.
 
 ## PWA updates
 

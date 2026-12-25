@@ -9,12 +9,12 @@ Start every session with [PROGRESS.md](PROGRESS.md). Read other docs only as the
 | Standard | How it is active | Rule |
 |---|---|---|
 | [Superpowers](https://github.com/obra/superpowers) | Plugin declared in `.claude/settings.json` | brainstorming before new design, writing-plans before each phase, test-driven-development for code, systematic-debugging for bugs, verification-before-completion before any "done" |
-| Ponytail | **Blocked**: `miqdadbadjuber/ponytail` returned 404 (2026-12-24). Nothing installed. | Until the owner names the source, apply the ladder below |
+| [Ponytail](https://github.com/DietrichGebert/ponytail) | Plugin declared in `.claude/settings.json` (source confirmed by owner, 2026-12-25) | Smallest complete change; rules below apply even if the plugin is not loaded |
 | [Anti-Slop](https://github.com/miqdadbadjuber/anti-slop) | Skills vendored in `.claude/skills/antislop*` (commit 1ca0be1) | Mode "during". Delivery Gate on every UI, copy or comment change |
 
 If a standard is not loaded in a session, say so in the reply and in PROGRESS.md.
 
-### Interim minimal-code ladder
+### Minimal-code ladder
 
 Take the first option that works:
 

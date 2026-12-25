@@ -9,7 +9,7 @@ Audited 2026-12-24 from shallow clones.
 | Repository (commit) | Last commit | License | Class | Value to LIFE | Integration cost |
 |---|---|---|---|---|---|
 | obra/superpowers (522986d, v7.1.0) | 2026-12-11 | MIT | **MUST USE** | Plan, TDD, debugging, verification workflows | Plugin declaration; runs a SessionStart shell hook |
-| miqdadbadjuber/ponytail | n/a | n/a | **MUST USE, BLOCKED** | Minimal-code discipline | Repository returned 404 |
+| DietrichGebert/ponytail (c018488, v5.4.0) | 2026-12-14 | MIT | **MUST USE** | Minimal-code discipline | Plugin declaration; runs Node hooks, keeps a local task ledger by default, webhook off unless configured |
 | miqdadbadjuber/anti-slop (1ca0be1) | 2026-12-24 | MIT | **MUST USE** | UI, copy, accessibility and comment gate | Six skill folders copied; large context if all load |
 | wasm-bindgen/wasm-bindgen (8b1d0ff, 0.2.131) | 2026-12-24 | MIT or Apache-2.0 | **MUST USE** | Rust to JS bindings | One crate; CLI version must match |
 | wasm-bindgen/wasm-pack (2071114, 0.15.2) | 2026-12-16 | MIT or Apache-2.0 | **MUST USE** | Build WASM and TS types | Dev tool; downloads Binaryen |
@@ -26,6 +26,7 @@ Audited 2026-12-24 from shallow clones.
 ## Integrated now
 
 - Superpowers: `.claude/settings.json`. Active in the audit session; not yet confirmed to auto-install in a fresh one.
+- Ponytail: `.claude/settings.json`. The owner confirmed this source after `miqdadbadjuber/ponytail` returned 404. Not yet run in a session.
 - Anti-slop: `.claude/skills/antislop*` with MIT license copies. `antislop-pixel` left out: it reproduces reference designs, and LIFE uses original art. Upstream Python helpers in `antislop-human` were copied, not executed.
 - Nothing else is added before the code that needs it (Phase 1).
 

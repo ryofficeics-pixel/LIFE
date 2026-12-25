@@ -20,7 +20,7 @@ Date: 2026-12-24.
 
 | Severity | Finding |
 |---|---|
-| Blocker for one standard | `miqdadbadjuber/ponytail` does not exist or is private |
+| Resolved | `miqdadbadjuber/ponytail` returned 404; owner approved `DietrichGebert/ponytail` on 2026-12-25 |
 | Medium | No LICENSE |
 | Medium | `wasm-opt` download blocked in the container |
 | Low | No CI yet |
