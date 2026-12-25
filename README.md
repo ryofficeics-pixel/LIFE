@@ -53,4 +53,4 @@ LIFE uses a simplified model with provisional parameters. It has not been valida
 
 ## License
 
-No license chosen yet. Until the owner adds one, default copyright applies.
+[MIT](LICENSE)

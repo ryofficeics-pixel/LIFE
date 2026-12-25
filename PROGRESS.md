@@ -38,7 +38,6 @@ Survey and speed: [SCIENTIFIC_MODEL](docs/SCIENTIFIC_MODEL.md) and [TEST_PLAN](d
 |---|---|
 | Open the live address by hand, online and offline | Last step of AC-08 |
 | Try it on a real phone | Speed was measured only in a container without a GPU |
-| Name the license (MIT suggested; the repository is public) | It has none |
 | Choose an icon | The hexagon is a placeholder |
 
 ## Not checked

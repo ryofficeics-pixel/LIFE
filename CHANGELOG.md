@@ -6,6 +6,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/). No release yet.
 
 ### Added
 
+- MIT license.
 - Engine in Rust: seeded islands with eight biomes, seasons, rain, soil water, grass, and individual rabbits, deer and wolves. Equal seeds and commands give equal worlds.
 - Map with pan, zoom and an inspector; tools to add animals, paint biomes and change the climate.
 - Charts and tables of populations, grass, births, deaths and diversity; an event log.

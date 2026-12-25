@@ -6,6 +6,7 @@ members = ["crates/life-core", "crates/life-wasm"]
 edition = "2024"
 rust-version = "1.97"
 publish = false
+license = "MIT"
 
 [profile.release]
 opt-level = 3
