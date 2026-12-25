@@ -1,6 +1,6 @@
 # Deployment
 
-Nothing is deployed. Commands below become real in Phase 1.
+**Nothing is deployed.** The deploy job exists and has never run.
 
 ## Prerequisites
 
@@ -11,25 +11,32 @@ Rust stable (verified 1.97.0), target `wasm32-unknown-unknown`, wasm-pack 0.15.2
 ```sh
 rustup target add wasm32-unknown-unknown
 cargo install wasm-pack --version 0.15.2 --locked
-wasm-pack build crates/life-wasm --target web --out-dir ../../web/src/wasm
 npm --prefix web ci
+npm --prefix web run wasm       # output: web/src/wasm
 npm --prefix web run build      # output: web/dist
 ```
 
 ## wasm-opt
 
-In the cloud container, wasm-pack cannot download Binaryen (GitHub release blocked). The spike still produced a working, unoptimised `.wasm` (122 kB, 53 kB gzip). Where the download fails, set:
+In the cloud container, wasm-pack cannot download Binaryen (GitHub release blocked), so `crates/life-wasm/Cargo.toml` turns it off. The `.wasm` is 355 kB, 123 kB gzip. The setting:
 
 ```toml
 [package.metadata.wasm-pack.profile.release]
 wasm-opt = false
 ```
 
-CI should keep `wasm-opt` on if its download works. Measure the size either way.
+CI uses the same setting, so its tests cover the file that would be deployed.
 
 ## Hosting
 
-Static files only. Default: GitHub Pages through GitHub Actions, with Vite `base: '/LIFE/'`. The repository is public, so Pages is available. Alternative: Vercel with `base: '/'`.
+Static files only: GitHub Pages through GitHub Actions, with Vite `base: '/LIFE/'`.
+
+The `deploy` job in `.github/workflows/ci.yml` publishes the tested build after a push to the default branch, but only when Pages is on. To turn it on:
+
+1. Repository Settings, Pages, Source: GitHub Actions.
+2. Merge the work into the default branch, or run CI on it again.
+
+The address will be `https://ryofficeics-pixel.github.io/LIFE/`. Alternative: Vercel with `base: '/'`.
 
 ## PWA updates
 

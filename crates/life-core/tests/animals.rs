@@ -295,3 +295,22 @@ fn crowded_animals_do_not_breed() {
         );
     }
 }
+
+#[test]
+fn deer_and_rabbits_do_better_without_wolves() {
+    let mean = |wolves| {
+        let mut engine = Engine::new(Config {
+            wolves,
+            ..Config::default()
+        })
+        .unwrap();
+        for _ in 0..720 {
+            engine.step();
+        }
+        let rows = engine.drain_metrics();
+        [0, 1].map(|s| rows[360..].iter().map(|r| r.counts[s]).sum::<u32>() / 361)
+    };
+    let (with, without) = (mean(12), mean(0));
+    assert!(without[0] > with[0], "rabbits {with:?} {without:?}");
+    assert!(without[1] > with[1], "deer {with:?} {without:?}");
+}

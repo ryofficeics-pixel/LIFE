@@ -251,6 +251,8 @@ export class Session {
       const { opened } = this.engine.getState();
       const { day, content, mark } = await this.snapshot();
       const handle = await this.store.create(name, { ...opened!, day }, content);
+      // Asks the browser not to evict worlds when the disk fills up. It may say no.
+      void navigator.storage?.persist?.().catch(() => {});
       this.saved = mark;
       this.opened(name, handle);
       await this.refresh();

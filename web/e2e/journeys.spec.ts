@@ -176,4 +176,12 @@ test('no screen scrolls sideways', async ({ page }) => {
     });
     expect(overflow, name).toBe(0);
   }
+  await screen(page, 'World');
+  for (const tool of ['Add', 'Paint', 'Climate']) {
+    await page.getByRole('button', { name: tool }).click();
+    await expect(page.getByRole('button', { name: 'Close' })).toBeInViewport({ ratio: 1 });
+  }
+  const title = (await page.locator('.ledger-title').boundingBox())!;
+  const status = (await page.locator('.saving p').boundingBox())!;
+  expect(title.x + title.width).toBeLessThanOrEqual(status.x);
 });

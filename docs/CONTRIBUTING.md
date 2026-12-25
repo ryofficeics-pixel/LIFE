@@ -9,12 +9,12 @@ Read [CLAUDE.md](../CLAUDE.md) first. It applies to people and AI agents.
 3. Run all checks and read the output.
 4. Update docs, PROGRESS.md and CHANGELOG.md in the same change.
 
-## Checks (from Phase 1)
+## Checks
 
 ```sh
 cargo fmt --check
 cargo clippy --workspace --all-targets -- -D warnings
-cargo test --workspace
+cargo test --workspace --release
 npm --prefix web run typecheck
 npm --prefix web test
 npm --prefix web run e2e

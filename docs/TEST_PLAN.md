@@ -1,6 +1,6 @@
 # Test plan
 
-No tests exist yet. Each row becomes a test in its phase, written before the code.
+Every row below has a test. Latest results are in [PROGRESS](../PROGRESS.md).
 
 ## Levels
 
@@ -8,7 +8,7 @@ No tests exist yet. Each row becomes a test in its phase, written before the cod
 |---|---|---|
 | Engine unit | cargo test | Equations, clamps, generation, validation |
 | Engine scenario | cargo test | Multi-day ecological behaviour |
-| WASM | wasm-bindgen-test | Bindings, native vs WASM hash |
+| WASM | Vitest on the built package | Bindings; the same golden hash as the native test |
 | Web unit | Vitest, fake-indexeddb | Storage, import, protocol |
 | End to end | Playwright | Journeys, offline, mobile and desktop |
 
@@ -32,17 +32,40 @@ No tests exist yet. Each row becomes a test in its phase, written before the cod
 | T14 | Quota error shows "Not saved" | 5 |
 | T15 | Malformed imports rejected (truncated, wrong format, bad checksum, NaN, oversize) | 5 |
 | T16 | Stale tab cannot overwrite a newer save | 5 |
+| | Every seed gives an island with all biomes and sea all around | 3 |
+| | Crowded animals do not breed; prey does better without wolves | 3 |
 | T17 | Journeys J1 to J5 at 360×800 and 1280×800 | 4 to 6 |
 | T18 | Offline reload | 6 |
 | T19 | Keyboard-only journey J1 | 6 |
 
 ## Performance
 
-Before optimising, record tick time at 500, 2,000 and 10,000 animals (native bench and browser on a phone) with device and date.
+Cloud container, 4 cores, no GPU, 2026-12-25, default 192 × 192 map:
+
+| Animals | Native, ms per day |
+|---|---|
+| 500 | 0.37 |
+| 2,000 | 0.75 |
+| 10,000 | 5.80 |
+
+Headless Chromium at 360 × 800, pixel ratio 2, software drawing, about 4,300 animals:
+
+| View | Days per second | Frames per second |
+|---|---|---|
+| Whole map | 5 / 20 / max (178) | 56 / 49 / 39 |
+| Zoomed in | 5 / 20 / max (242) | 60 / 60 / 60 |
+
+With the CPU slowed four times the same page drew 5 to 20 frames per second. In the profile most of that was software drawing, which a phone does on its GPU, so this neither proves nor refutes the target on a phone. **No real phone was measured.**
+
+Repeat: `cargo run --release -p life-core --example bench`.
 
 ## Browsers
 
-Chromium in CI. Firefox and WebKit added in Phase 6. Real Android phone checked by the owner or recorded as not checked.
+Chromium in CI, at 360 × 800 and 1280 × 800. Firefox, Safari and a real phone: not checked.
+
+## Accessibility
+
+axe-core (WCAG 2.1 A and AA plus best practices) found nothing on any screen, panel and dialog at both sizes, 2026-12-25. It ran by hand and is not part of CI. No screen reader was used.
 
 ## Reporting
 

@@ -169,6 +169,10 @@ input[type='file'] {
   outline-offset: 2px;
 }
 
+.choice {
+  min-width: 0;
+}
+
 .choice input {
   position: absolute;
   opacity: 0;
@@ -322,7 +326,7 @@ main {
 
 .ledger {
   display: grid;
-  grid-template-columns: 1fr auto;
+  grid-template-columns: auto minmax(0, 1fr);
   gap: 4px 12px;
   padding: 8px 12px;
 }
@@ -338,7 +342,6 @@ main {
 /* A reason needs the full width. */
 .saving:has(.problem) {
   grid-column: 1 / -1;
-  max-width: none;
   justify-content: space-between;
   text-align: left;
 }
@@ -378,8 +381,8 @@ main {
 .saving {
   display: flex;
   align-items: center;
+  justify-content: flex-end;
   gap: 10px;
-  max-width: 15rem;
   font-size: 0.875rem;
   text-align: right;
 }
@@ -465,6 +468,7 @@ main {
 
 .panel {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 10px;
   max-height: 42vh;
   overflow-y: auto;
@@ -831,11 +835,6 @@ dialog::backdrop {
   .counts {
     grid-column: auto;
     order: 0;
-  }
-
-  .saving {
-    max-width: none;
-    justify-content: flex-end;
   }
 
   .map {

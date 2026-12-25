@@ -19,3 +19,14 @@
 | D15 | Ponytail from `DietrichGebert/ponytail` | `miqdadbadjuber/ponytail` | Listed URL is 404; owner confirmed the replacement |
 | D16 | Trees and birds after v1 | Include now | Master prompt species list is grass, rabbit, deer, wolf |
 | D17 | Waterfall documents, then iterations without approval gates | Superpowers design approval gate | Owner said to proceed without routine approval |
+| D18 | `libm` for `sin` and `ln` | Platform math | Same bits native and in WASM |
+| D19 | Map sides 96, 192, 288; default 192 | 32, 64, 96 | Owner asked for a map three times bigger |
+| D20 | Eight biomes as cell types, island shape | Soil, water, rock | Owner asked for more biomes, with mountains and sea |
+| D21 | Elevation, fertility and wetness as ranks | Raw noise | Every seed gets the same share of sea and mountain |
+| D22 | No breeding in crowded surroundings | Tuning rates only | Random search over the rates found no set in which the species lasted; the crowding rule fixed the boom and crash |
+| D23 | Storage built before the screens | Roadmap order | Screens need the session that joins engine and storage |
+| D24 | Import is checked by loading it, no separate check call | A `check` request | One code path decides what is a valid world |
+| D25 | No raw export of a world whose saves are all damaged | Raw export | Nothing can read such a file; the records stay in the browser |
+| D26 | `glob` override under `workbox-build` | Accept 4 moderate audit findings | Build-time only, and the build and offline test pass with it |
+| D27 | Deploy job on the default branch, only when Pages is on | Job on `main` | The repository has no `main` |
+| D28 | Hexagon icon as a placeholder | Generated logo | A logo is the owner's choice |

@@ -15,14 +15,20 @@ Database `life`, version 1. `schemaVersion` 1.
 ```ts
 { worldId: string; generation: number; savedAt: string;
   state: string;            // engine snapshot, never parsed in JS
-  metrics: MetricRow[];     // daily for the last 720 days, every 30th day before
+  metrics: MetricRow[];     // daily for the last 720 days, older days as 30-day sums, see below
   events: EventRow[];       // newest 1,000
   checksum: string }        // SHA-256 hex of state, metrics and events
 ```
 
+### Older metrics
+
+Rows older than 720 days are merged in blocks of 30: births, deaths and rain are summed, the other fields are those of the last day. Every row carries `span`, the number of days it covers: 1 for a daily row, 30 for a merged one.
+
 ## Engine snapshot (inside `state`)
 
-`modelVersion`, `config`, `day`, `rng` (three streams), `cells`, `animals`, `nextId`, `climate` overrides, `commandLog`.
+`modelVersion`, `config`, `day`, `rng` (three streams), `cells` (terrain digits, soil water, grass), `animals`, `nextId`, `climate` overrides, `watch` (event detector memory), `commandLog`.
+
+Elevation and fertility are not stored. They follow from the seed, so loading rebuilds them.
 
 ## localStorage
 
@@ -31,14 +37,14 @@ Key `life.ui`: speed, last world id, reduced motion. Nothing else.
 ## Write protocol
 
 1. Get the snapshot; compute the checksum before opening a transaction.
-2. In one `readwrite` transaction: add generation `n+1`, set `worlds.generation = n+1`, delete generations below `n`.
+2. In one `readwrite` transaction: add generation `n+1`, set `worlds.generation = n+1`, delete every other generation except the base.
 3. If anything fails, the transaction aborts and generation `n` remains.
 
-Two generations are kept.
+Two generations are kept: the new one and its base, the save that the running state came from. Normally the base is `n`. After a recovery the base is the intact save, so a damaged save never pushes out a good one.
 
 ## Load and recovery
 
-Read the current generation, verify checksum, pass `state` to the engine. On failure try the previous generation and tell the user which day was restored. If both fail, keep the records and offer a raw export; never delete automatically.
+Read the current generation, verify checksum, pass `state` to the engine. On failure try the previous generation and tell the user which day was restored. If both fail, say so and keep the records; never delete automatically.
 
 Two tabs: the save transaction checks that `generation` still equals the value the tab loaded; otherwise it refuses and asks the user to reload.
 

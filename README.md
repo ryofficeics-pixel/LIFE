@@ -1,12 +1,25 @@
 # LIFE
 
-A scientific ecosystem simulator that runs in the browser. You generate a world, add grass, rabbits, deer and wolves, change temperature and rainfall, and watch populations over simulated days.
+An ecosystem simulator that runs in the browser. You generate an island with forests, mountains and sea, add rabbits, deer and wolves, change temperature and rainfall, and watch the populations respond.
 
 ## Status
 
-Phase 0 (documentation). There is no application code yet. See [PROGRESS.md](PROGRESS.md).
+Built and tested, not deployed yet. See [PROGRESS.md](PROGRESS.md).
 
-## Planned stack
+## Run it
+
+Needs Rust with the `wasm32-unknown-unknown` target, wasm-pack 0.15.2 and Node 22. Details: [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+
+```sh
+cd web
+npm ci
+npm run wasm
+npm run dev
+```
+
+Tests: `cargo test --release` in the root; `npm test` and `npm run e2e` in `web`.
+
+## Stack
 
 | Part | Choice |
 |---|---|

@@ -4,39 +4,53 @@ Last updated: 2026-12-25
 
 ## State
 
-Phase 0 complete (documents). No product code.
+Phases 0 to 6 are built on branch `claude/bold-rubin-s1wilu`. Nothing is deployed.
 
 | Phase | Scope | Status |
 |---|---|---|
 | 0 | Audit, PRD, model, architecture, docs, reference audit | Done |
-| 1 | Toolchain, empty world, seeded one-day tick | Not started |
-| 2 | Terrain, climate, grass | Not started |
-| 3 | Animals and interactions | Not started |
-| 4 | Visualisation, metrics, charts, events | Not started |
-| 5 | Persistence, import/export, recovery | Not started |
-| 6 | Performance, mobile, PWA, deployment | Not started |
+| 1 | Toolchain, seeded world, one-day tick, CI | Done |
+| 2 | Terrain, climate, grass, map | Done; map up to 288 cells per side and eight biomes on the owner's request |
+| 3 | Animals, tuning, survey, benchmark | Done |
+| 4 | Inspector, interventions, metrics, charts, events | Done |
+| 5 | Persistence, import, export, recovery | Done |
+| 6 | Speed, accessibility, offline, deployment | Done except the deployment (AC-08) |
 
-## Next actions
+## Test results, 2026-12-25
 
-1. Write the Phase 1 plan (superpowers:writing-plans) from [docs/ROADMAP.md](docs/ROADMAP.md).
-2. Create `crates/life-core`, `crates/life-wasm`, `web/`, pinned to the versions in [docs/OPEN_SOURCE_REFERENCES.md](docs/OPEN_SOURCE_REFERENCES.md).
-3. Add CI running `cargo test`, `tsc`, Vitest, build, Playwright.
+| Check | Result |
+|---|---|
+| `cargo fmt --check`, `cargo clippy -D warnings` | Clean |
+| `cargo test --workspace --release` | 54 passed |
+| `npm run typecheck` | Clean |
+| `npm test` | 60 passed |
+| `npm run e2e` (Chromium, 360 × 800 and 1280 × 800) | 22 passed |
+| axe-core, by hand | 0 findings |
+| Update notice across two builds, by hand | Saves, reloads, new version runs |
+| `cargo audit`, `npm audit` | 0 findings |
+
+Survey and speed: [SCIENTIFIC_MODEL](docs/SCIENTIFIC_MODEL.md) and [TEST_PLAN](docs/TEST_PLAN.md).
 
 ## Open items for the owner
 
 | Item | Effect |
 |---|---|
-| Name the license (MIT suggested; repo is public) | Repo has none |
+| Turn on GitHub Pages (Settings, Pages, Source: GitHub Actions) and merge the branch | Needed for AC-08; steps in [DEPLOYMENT](docs/DEPLOYMENT.md) |
+| Try it on a real phone | Speed was measured only in a container without a GPU |
+| Name the license (MIT suggested; the repository is public) | It has none |
+| Choose an icon | The hexagon is a placeholder |
 
-Hosting: GitHub Pages (owner approved). Hex grid and post-v1 trees and birds approved.
+## Not checked
 
-First session of Phase 1: confirm the Superpowers and Ponytail plugins loaded.
+- Firefox, Safari, a real phone, a screen reader.
+- Survival beyond five years, and on the 96 and 288 maps.
+- The deploy job.
 
-## Verified
+## Known limits
 
-- Scratch spike (not committed): wasm-pack build, `tsc` 7.1.2, one Vitest IndexedDB test, Vite 8 PWA build, Playwright Chromium offline reload, identical PCG output native and WASM.
-- `cargo audit` on the spike (21 crates): no findings. `npm audit --omit=dev`: 0. Full `npm audit`: 4 moderate in the `vite-plugin-pwa` build chain.
+- Wolves die out in about 15% of default worlds within five years. See [SCIENTIFIC_MODEL](docs/SCIENTIFIC_MODEL.md).
+- `wasm-opt` is off because its download fails in the cloud container.
 
-## Known environment issues
+## Standards
 
-- `wasm-opt` download from GitHub releases fails in the cloud container. See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+Superpowers and Anti-Slop were active. The Ponytail plugin did not load; its rules in CLAUDE.md were followed by hand. The final review was done by the author, not by a second reviewer.

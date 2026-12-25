@@ -111,14 +111,18 @@ function Update() {
 
 function Failure({ reason }: { reason: string }) {
   const [error, setError] = useState('');
+  const saved = useSession((s) => Boolean(s.open?.handle));
   return (
     <div className="notice" role="alert">
-      <p>The engine stopped: {error || reason}. The last save is safe.</p>
+      <p>
+        The engine stopped: {error || reason}.{' '}
+        {saved ? 'The last save is safe.' : 'This world was not saved.'}
+      </p>
       <button
         type="button"
         onClick={() => session.recover().catch((e) => setError(messageOf(e)))}
       >
-        Reload last save
+        {saved ? 'Reload last save' : 'Restart the engine'}
       </button>
     </div>
   );

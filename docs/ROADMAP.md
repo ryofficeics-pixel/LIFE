@@ -12,6 +12,8 @@ Each phase gets a written plan first and ends with its exit check.
 | 5 | IndexedDB, autosave, export, import, recovery | T12 to T16, J4, J5 |
 | 6 | Profiling, accessibility, mobile, PWA, deployment | T17 to T19, AC-08 |
 
+Phases 1 to 6 are built. Open: AC-08, the deployment.
+
 ## After v1
 
 Trees, birds, decomposers and nutrient cycle, flowing water, sexes and heritable traits, side-by-side world comparison.

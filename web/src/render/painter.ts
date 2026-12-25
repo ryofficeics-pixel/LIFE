@@ -1,11 +1,13 @@
 import type { Frame, Land } from '../sim/protocol';
 import { type Camera, toWorld, type View } from './camera';
 import { cellAt, cellCenter, HEX_RADIUS, mapExtent, ROW_HEIGHT } from './hex';
+import { noise } from './noise';
 import { cellColours, SPECIES_COLOUR } from './palette';
 import { DEER, OUTLINE, WOLF } from './shapes';
 
 const NO_CELL = 0xffffffff;
-const REPAINT_MS = 100;
+/** Grass changes slowly, and repainting it costs more than drawing the animals. */
+const REPAINT_MS = 200;
 /** Below this many cells in view they are drawn one by one, with trees and peaks. */
 const DETAIL_CELLS = 4500;
 const COLOURS = [SPECIES_COLOUR.rabbit, SPECIES_COLOUR.deer, SPECIES_COLOUR.wolf];
@@ -13,13 +15,17 @@ const RADIUS = [0.17, 0.25, 0.3];
 const SMALLEST = [1.6, 2.7, 3.6];
 const SELECTION = '#f2b441';
 
+/** Terrain code, share of its cells that carry a glyph, and glyph size in cells. */
+const LANDMARKS = [
+  [1, 0.12, 2.6],
+  [5, 0.05, 5.5],
+] as const;
+
 export interface Overlay {
   selected: number | null;
   /** Cells the paint tool would change. */
   brush: readonly number[];
 }
-
-const noise = (n: number) => ((n * 2654435761) >>> 0) / 2 ** 32;
 
 function layer(width: number, height: number) {
   const canvas = document.createElement('canvas');
@@ -35,6 +41,8 @@ export class Painter {
   private colours: Uint32Array = new Uint32Array();
   private coloured = 0;
   private stale = false;
+  private textureStale = false;
+  private sprites = new Map<string, HTMLCanvasElement>();
 
   private texture: ReturnType<typeof layer> | null = null;
   private image: ImageData | null = null;
@@ -71,7 +79,7 @@ export class Painter {
       const { x, y } = cellCenter(animalCells[i]!, land.size);
       // A fixed place in the cell per animal, so a herd is visible as a herd.
       const angle = noise(animalIds[i]!) * Math.PI * 2;
-      const reach = 0.3 * Math.sqrt(noise(animalIds[i]! + 0.5));
+      const reach = 0.3 * Math.sqrt(noise(animalIds[i]!, 1));
       to[2 * i] = x + Math.cos(angle) * reach;
       to[2 * i + 1] = y + Math.sin(angle) * reach;
     }
@@ -111,7 +119,7 @@ export class Painter {
       this.colours = cellColours(land, frame.grass, frame.temperature);
       this.coloured = now;
       this.stale = false;
-      this.paintTexture();
+      this.textureStale = true;
       this.groundKey = '';
     }
     this.drawGround(camera, view, ratio);
@@ -126,7 +134,7 @@ export class Painter {
   }
 
   private buildLookup(size: number) {
-    const cellPixels = size > 200 ? 4 : 6;
+    const cellPixels = 4;
     const extent = mapExtent(size);
     const width = Math.ceil(extent.width * cellPixels);
     const height = Math.ceil(extent.height * cellPixels);
@@ -157,6 +165,23 @@ export class Painter {
       pixels[i] = cell === NO_CELL ? 0 : edge[i] ? dark[cell]! : colours[cell]!;
     }
     this.texture.context.putImageData(this.image, 0, 0);
+    this.paintLandmarks(this.texture.context);
+  }
+
+  /** From afar single cells are too small for their glyphs, so a few large ones stand for many. */
+  private paintLandmarks(context: CanvasRenderingContext2D) {
+    const { size, terrain } = this.land!;
+    const cellPixels = context.canvas.width / Math.ceil(mapExtent(size).width);
+    for (const [code, share, scale] of LANDMARKS) {
+      for (let cell = 0; cell < terrain.length; cell++) {
+        if (terrain[cell] !== code || noise(cell, 2) > share) continue;
+        const { x, y } = cellCenter(cell, size);
+        const zoom = cellPixels * scale * (0.7 + 0.6 * noise(cell, 3));
+        context.setTransform(zoom, 0, 0, zoom, x * cellPixels, y * cellPixels);
+        glyph(context, code, 0, 0, cell);
+      }
+    }
+    context.setTransform(1, 0, 0, 1, 0, 0);
   }
 
   private drawGround(camera: Camera, view: View, ratio: number) {
@@ -179,6 +204,8 @@ export class Painter {
     const inView = (view.width / camera.scale) * (view.height / camera.scale / ROW_HEIGHT);
     if (inView > DETAIL_CELLS) {
       const extent = mapExtent(land.size);
+      if (this.textureStale) this.paintTexture();
+      this.textureStale = false;
       const { canvas: texture } = this.texture!;
       context.drawImage(texture, 0, 0, extent.width, extent.height);
       return;
@@ -225,8 +252,8 @@ export class Painter {
     const ease = progress * progress * (3 - 2 * progress);
     for (let species = 0; species < 3; species++) {
       const radius = Math.max(RADIUS[species]! * scale, SMALLEST[species]! * ratio);
-      const detailed = radius > 7 * ratio;
-      context.beginPath();
+      const sprite = this.sprite(species, radius, ratio);
+      const half = sprite.width / 2;
       for (let i = 0; i < frame.animalSpecies.length; i++) {
         if (frame.animalSpecies[i] !== species) continue;
         const wx = from[2 * i]! + (to[2 * i]! - from[2 * i]!) * ease;
@@ -235,15 +262,29 @@ export class Painter {
         const y = (wy - origin.y) * scale;
         const out = radius * 2;
         if (x < -out || y < -out || x > width + out || y > height + out) continue;
-        body(context, species, x, y, radius, detailed);
+        context.drawImage(sprite, Math.round(x - half), Math.round(y - half));
       }
-      context.lineWidth = Math.max(radius * 0.3, ratio * 0.8);
-      context.lineJoin = 'round';
-      context.strokeStyle = OUTLINE;
-      context.stroke();
-      context.fillStyle = COLOURS[species]!;
-      context.fill();
     }
+  }
+
+  /** Copying a small picture is far cheaper than filling thousands of outlines. */
+  private sprite(species: number, radius: number, ratio: number): HTMLCanvasElement {
+    const key = `${species} ${radius} ${ratio}`;
+    const known = this.sprites.get(key);
+    if (known) return known;
+    if (this.sprites.size > 30) this.sprites.clear();
+    const side = 2 * Math.ceil(radius * 2.4);
+    const { canvas, context } = layer(side, side);
+    context.beginPath();
+    body(context, species, side / 2, side / 2, radius, radius > 7 * ratio);
+    context.lineWidth = Math.max(radius * 0.3, ratio * 0.8);
+    context.lineJoin = 'round';
+    context.strokeStyle = OUTLINE;
+    context.stroke();
+    context.fillStyle = COLOURS[species]!;
+    context.fill();
+    this.sprites.set(key, canvas);
+    return canvas;
   }
 
   private drawOverlay(
@@ -349,7 +390,7 @@ function glyph(
   cell: number,
 ) {
   const a = noise(cell);
-  const b = noise(cell + 0.37);
+  const b = noise(cell, 1);
   switch (terrain) {
     case 1: {
       for (const [dx, dy, size] of [
@@ -379,7 +420,7 @@ function glyph(
       context.lineWidth = 0.05;
       context.beginPath();
       for (const dx of [-0.22, -0.1, 0.14, 0.26]) {
-        const top = y - 0.12 - 0.14 * noise(cell + dx);
+        const top = y - 0.12 - 0.14 * noise(cell, Math.round(dx * 100));
         context.moveTo(x + dx, y + 0.12);
         context.lineTo(x + dx + 0.04, top);
       }

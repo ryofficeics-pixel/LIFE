@@ -10,26 +10,27 @@ Four destinations with text labels: World, Data, Events, Settings. Bottom bar be
 
 ```
 ┌──────────────────────────┐
-│ Name · Day 214 · Summer  │
-│ Saved 2 min ago          │
+│ Name       Saved at day 9│
+│ Day 9 · Spring · 8 °C    │
+│ Rabbits   Deer   Wolves  │
 │                          │
 │         hex map          │
 │                          │
 │ Inspect Add Paint Climate│
-│ Pause  Step  Speed  Save │
+│ Play  Step  1 5 20 Max   │
 │ World Data Events Settings│
 └──────────────────────────┘
 ```
 
-- Drag to pan, pinch or wheel to zoom, tap to inspect.
-- Keyboard: arrows move the selected cell, `+` and `-` zoom, space plays or pauses, Enter inspects, Escape closes.
+- Drag to pan; pinch, wheel or the `+` and `−` buttons to zoom; tap to use the chosen tool, which is Inspect at first.
+- Keyboard: arrows move the selected cell, `+` and `-` zoom, space plays or pauses, Enter uses the tool on the selected cell, Escape closes the panel.
 - Inspector: bottom sheet on phones, side panel on desktop.
-- Add: choose species and count, tap a cell. Paint: soil, water, rock. Climate: temperature offset (−10 to +10 °C), rainfall (0 to 200%).
+- Add: choose species and count, tap a cell. Paint: eight biomes, brush of 1, 7, 19 or 37 cells. Climate: temperature offset (−10 to +10 °C), rainfall (0 to 200%).
 - A canvas is opaque to screen readers, so the inspector and a text summary of counts carry the same information.
 
 ## Data
 
-Line charts: populations, grass biomass, births and deaths, diversity. Range: season, year, all. Each chart has a table view and legend with shape plus colour.
+Line charts: one per species, grass biomass, births and deaths, diversity. Species get separate charts because rabbits outnumber wolves by hundreds. Range: season, year, all. Each chart has a table view and legend with shape plus colour.
 
 ## Events
 
@@ -54,6 +55,10 @@ Reset returns the current world to day 0 from its seed and config, after confirm
 
 ## Save status
 
-One of: Saving, Saved (time), Unsaved changes, Not saved (reason and action). Status changes are announced politely to screen readers.
+One of: Saving, Saved at day N, Unsaved changes, Not saved (reason and action), Saving is off. The day tells more than a clock time, because it says how much would be lost. Status changes are announced politely to screen readers.
+
+A hidden tab pauses the world and continues when it is shown again.
+
+When a new app version is ready, a notice offers "Save and update". It never reloads on its own.
 
 Autosave: every 30 seconds while running, on pause, after an intervention, and when the tab is hidden.

@@ -24,7 +24,17 @@ One dark theme, because the map sits on deep water and reads as an island.
 | `--mist` | `#a9bdb8` | Secondary text |
 | `--amber` | `#f2b441` | Single accent: selection, primary action, focus ring |
 
-Terrain and species colours are data encodings, separate from the UI palette. They are chosen in Phase 4, and each species also has a distinct shape so colour is never the only cue. Computed text and accent contrast on both backgrounds: 6.4:1 or higher (2026-12-24).
+Terrain and species colours are data encodings, separate from the UI palette. Each species also has a distinct shape so colour is never the only cue. Code: `web/src/render/palette.ts`. Computed text and accent contrast on both backgrounds: 6.4:1 or higher (2026-12-24).
+
+| Data colour | Value | Shape or place |
+|---|---|---|
+| Rabbit | `#5a9fe0` | circle |
+| Deer | `#d08a2e` | triangle |
+| Wolf | `#c65fb0` | diamond |
+| Births | `#2ba3bd` | solid line |
+| Deaths | `#d9743f` | dashed line |
+
+Biomes keep their natural hue: green land, sand beach, grey peaks with snow, blue water. Deep sea fades into the app background so the island has no frame. Grassland turns from straw to green with its grass.
 
 ## Type
 

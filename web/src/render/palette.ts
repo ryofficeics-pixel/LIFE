@@ -1,4 +1,5 @@
 import type { Land, Species } from '../sim/protocol';
+import { noise } from './noise';
 
 type Rgb = readonly [number, number, number];
 
@@ -56,7 +57,7 @@ export function cellColours(land: Land, grass: Float32Array, air: number): Uint3
     let snow = 0;
     if (code < LAKE) snow = Math.min(Math.max(-(air - tempLapse * (height - 0.5)) / 4, 0), 0.85);
     // A fixed grain per cell keeps large meadows from looking flat.
-    const grain = (((cell * 2654435761) >>> 24) / 255 - 0.5) * (code >= LAKE ? 5 : 14);
+    const grain = (noise(cell) - 0.5) * (code >= LAKE ? 5 : 14);
     // Light from the upper left. Water stays flat.
     const slope = (elevation[cell + 1] ?? height) + (elevation[cell + size] ?? height) - 2 * height;
     const light = grain + (code < LAKE ? Math.max(-34, Math.min(34, -slope * 420)) : 0);

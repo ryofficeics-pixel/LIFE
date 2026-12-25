@@ -16,11 +16,11 @@ Let a curious person or student build a small ecosystem, disturb it and see the 
 
 ### In (v1)
 
-Procedural 2D hex world; soil fertility, moisture, temperature, water, rock; grass, rabbits, deer, wolves; seasons; user interventions; four screens; multiple saved worlds; JSON export and import; offline PWA.
+Procedural 2D hex island; eight biomes (grassland, forest, marsh, beach, hills, mountain, lake, sea); soil fertility, moisture, temperature; grass, rabbits, deer, wolves; seasons; user interventions; four screens; multiple saved worlds; JSON export and import; offline PWA.
 
 ### Out (v1)
 
-Trees, birds, decomposers, disease, evolution or genetics, sexes, flowing rivers, multiplayer, accounts, cloud sync, backend, runtime AI, 3D.
+Individual trees, birds, decomposers, disease, evolution or genetics, sexes, flowing rivers, multiplayer, accounts, cloud sync, backend, runtime AI, 3D.
 
 ## User journeys
 
@@ -37,11 +37,11 @@ Trees, birds, decomposers, disease, evolution or genetics, sexes, flowing rivers
 
 | ID | Requirement |
 |---|---|
-| FR-01 | Create a world from name, seed and size (32, 64 or 96 cells square) |
+| FR-01 | Create a world from name, seed and size (96, 192 or 288 cells square) |
 | FR-02 | Play, pause, single step, speed (1, 5, 20, max days per second), reset to day 0 |
 | FR-03 | Pan and zoom by touch, mouse and keyboard |
 | FR-04 | Inspect a cell (terrain, fertility, moisture, temperature, grass) and an organism (species, age, energy) |
-| FR-05 | Add organisms; paint water, soil or rock; set temperature offset and rainfall multiplier |
+| FR-05 | Add organisms; paint any biome; set temperature offset and rainfall multiplier |
 | FR-06 | Charts of population, births, deaths by cause, grass biomass, diversity |
 | FR-07 | Event log: season change, extinction, population surge or crash, drought, user intervention |
 | FR-08 | Manual save and autosave with visible status |
@@ -52,12 +52,12 @@ Trees, birds, decomposers, disease, evolution or genetics, sexes, flowing rivers
 
 ## Non-functional requirements
 
-Numbers are targets. None is measured yet.
+Numbers are targets. Measurements are in [TEST_PLAN](TEST_PLAN.md); no real phone was measured.
 
 | ID | Requirement |
 |---|---|
 | NFR-01 | Deterministic for equal model version, config, seed and command log |
-| NFR-02 | 64×64 world with 2,000 animals: tick under 10 ms on a mid-range Android phone |
+| NFR-02 | 192×192 world with 4,000 animals: tick under 10 ms on a mid-range Android phone |
 | NFR-03 | Map stays at 30 frames per second or more while the simulation runs |
 | NFR-04 | Usable from 360 px width; current Chrome, Firefox, Safari |
 | NFR-05 | Works offline after first load |
@@ -77,6 +77,10 @@ Numbers are targets. None is measured yet.
 | AC-06 | A malformed import is rejected with a message and changes nothing |
 | AC-07 | J1 to J5 pass in Playwright on a mobile and a desktop viewport |
 | AC-08 | Deployed URL loads, works offline, and was checked by hand |
+
+### Status, 2026-12-25
+
+AC-01 to AC-07 pass in automated tests. AC-08 is open: nothing is deployed.
 
 ## Risks
 
