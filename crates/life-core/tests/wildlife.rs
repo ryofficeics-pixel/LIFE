@@ -140,3 +140,40 @@ fn hunters_rarely_bother_with_a_very_rare_prey() {
     }
     assert!(eaten <= 1, "{eaten}");
 }
+
+/// Mean daily rabbits, deer and wolves in years six to ten of a 96 island.
+fn small_island(seed: u32) -> [usize; 3] {
+    let default = Config::default();
+    let animals = default.animals.iter().map(|&n| n.div_ceil(4)).collect();
+    let mut engine = Engine::new(Config {
+        seed: seed.to_string(),
+        size: 96,
+        animals,
+        ..default
+    })
+    .unwrap();
+    run(&mut engine, 1800);
+    let mut total = [0; 3];
+    for _ in 0..1800 {
+        engine.step();
+        for a in engine.animals() {
+            if let Some(n) = total.get_mut(a.species as usize) {
+                *n += 1;
+            }
+        }
+    }
+    total.map(|n| n / 1800)
+}
+
+#[test]
+fn the_small_island_keeps_its_rabbits_deer_and_hunters() {
+    let runs = std::thread::scope(|scope| {
+        let handles = [0, 1, 2, 3].map(|seed| scope.spawn(move || small_island(seed)));
+        handles.map(|h| h.join().unwrap())
+    });
+    // Single islands vary widely, so the average of four is checked.
+    let [rabbits, deer, wolves] = [0, 1, 2].map(|i| runs.iter().map(|r| r[i]).sum::<usize>() / 4);
+    assert!(rabbits >= 100, "rabbits {rabbits} {runs:?}");
+    assert!(deer >= 10, "deer {deer} {runs:?}");
+    assert!(wolves >= 5, "wolves {wolves} {runs:?}");
+}

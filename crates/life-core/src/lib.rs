@@ -33,4 +33,4 @@ pub use species::{COUNT as SPECIES_COUNT, Species};
 pub use world::{Terrain, World};
 
 /// Bump whenever a parameter, equation or random draw order changes.
-pub const MODEL_VERSION: &str = "0.2.0";
+pub const MODEL_VERSION: &str = "0.2.1";

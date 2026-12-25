@@ -72,10 +72,14 @@ fn herbivores_without_grass_starve() {
 #[test]
 fn wolves_without_prey_starve() {
     let mut engine = Engine::new(config("meadow", 0, 0, 10)).unwrap();
-    for _ in 0..90 {
+    // Small prey slows starvation but cannot feed a wolf.
+    let mut starved = 0;
+    for _ in 0..720 {
         engine.step();
+        starved += engine.today().deaths[Species::Wolf as usize][0];
     }
-    assert_eq!(count(&engine, Species::Wolf), 0);
+    // Background death takes the odd one first.
+    assert!(starved >= 8, "{starved}");
 }
 
 #[test]
@@ -168,7 +172,7 @@ fn a_hungry_wolf_closes_in_and_kills() {
     let engine = meadow();
     let cell = CENTER;
     let mut kills = 0;
-    for id in 1..=60 {
+    for id in 1..=400 {
         let animals = json!([
             animal(id, Species::Deer, cell, 30.0),
             animal(id + 100, Species::Wolf, cell + 4, 50.0)

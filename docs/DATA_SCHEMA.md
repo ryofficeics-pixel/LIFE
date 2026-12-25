@@ -54,7 +54,7 @@ Two tabs: the save transaction checks that `generation` still equals the value t
 {
   "format": "life-world",
   "schemaVersion": 2,
-  "modelVersion": "0.2.0",
+  "modelVersion": "0.2.1",
   "name": "string",
   "exportedAt": "ISO 8601",
   "state": "engine snapshot as a string",

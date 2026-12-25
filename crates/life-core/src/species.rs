@@ -53,7 +53,7 @@ pub const SPRING: u8 = 1;
 pub const SUMMER: u8 = 2;
 pub const AUTUMN: u8 = 4;
 const ALL_YEAR: u8 = 15;
-/// Seasons in which the first three species could already breed in model 0.1.0.
+/// Every season but winter.
 const NOT_WINTER: u8 = SPRING | SUMMER | AUTUMN;
 
 /// A species with no prey, no special habit and a grazer's defaults.
@@ -106,8 +106,8 @@ pub(crate) fn table() -> Vec<AnimalParams> {
         AnimalParams {
             intake: 0.2,
             residual: 0.5,
-            catch_chance: 0.6,
-            breeding: SPRING | SUMMER,
+            catch_chance: 0.2,
+            breeding: NOT_WINTER,
             ..base(
                 2.0,
                 10.0,
@@ -123,7 +123,8 @@ pub(crate) fn table() -> Vec<AnimalParams> {
         // Deer
         AnimalParams {
             intake: 3.0,
-            catch_chance: 0.07,
+            catch_chance: 0.035,
+            residual: 0.05,
             social: true,
             breeding: NOT_WINTER,
             ..base(
@@ -145,6 +146,7 @@ pub(crate) fn table() -> Vec<AnimalParams> {
             breeding: NOT_WINTER,
             residual: 0.0,
             scavenges: true,
+            insects: 7.6,
             ..base(
                 40.0,
                 400.0,
@@ -161,6 +163,7 @@ pub(crate) fn table() -> Vec<AnimalParams> {
         AnimalParams {
             intake: 0.1,
             catch_chance: 0.45,
+            residual: 0.6,
             breeding: NOT_WINTER,
             ..base(
                 0.5,
@@ -213,7 +216,7 @@ pub(crate) fn table() -> Vec<AnimalParams> {
         AnimalParams {
             prey: mask([Vole, Rabbit, Mallard, Frog]),
             catch_chance: 0.12,
-            insects: 1.2,
+            insects: 2.3,
             scavenges: true,
             attacks: 3,
             ..base(
@@ -230,10 +233,10 @@ pub(crate) fn table() -> Vec<AnimalParams> {
         },
         // Lynx
         AnimalParams {
-            prey: mask([Rabbit, Deer, Fox, Vole]),
+            prey: mask([Rabbit, Fox, Vole]),
             ambush: true,
             attacks: 3,
-            insects: 1.5,
+            insects: 6.3,
             ..base(
                 20.0,
                 200.0,
@@ -249,11 +252,9 @@ pub(crate) fn table() -> Vec<AnimalParams> {
         // Bear: omnivore, sleeps through winter.
         AnimalParams {
             intake: 4.0,
-            prey: mask([Deer]),
             insects: 6.0,
             scavenges: true,
             hibernates: true,
-            attacks: 1,
             ..base(
                 180.0,
                 2500.0,
@@ -270,7 +271,7 @@ pub(crate) fn table() -> Vec<AnimalParams> {
         AnimalParams {
             prey: mask([Carp, Frog]),
             breeding: ALL_YEAR,
-            insects: 1.8,
+            insects: 3.1,
             attacks: 3,
             ..base(
                 8.0,
@@ -289,7 +290,7 @@ pub(crate) fn table() -> Vec<AnimalParams> {
             prey: mask([Herring]),
             breeding: AUTUMN,
             attacks: 4,
-            insects: 9.0,
+            insects: 17.0,
             ..base(
                 80.0,
                 500.0,
@@ -324,7 +325,7 @@ pub(crate) fn table() -> Vec<AnimalParams> {
         AnimalParams {
             prey: mask([Frog, Vole, Carp]),
             ambush: true,
-            insects: 0.55,
+            insects: 0.85,
             attacks: 1,
             ..base(
                 1.5,
@@ -359,7 +360,7 @@ pub(crate) fn table() -> Vec<AnimalParams> {
         // Owl
         AnimalParams {
             prey: mask([Vole, Frog]),
-            insects: 0.1,
+            insects: 0.4,
             attacks: 2,
             ..base(
                 0.5,
@@ -377,6 +378,7 @@ pub(crate) fn table() -> Vec<AnimalParams> {
         AnimalParams {
             prey: mask([Rabbit, Fox, Mallard]),
             scavenges: true,
+            insects: 2.5,
             attacks: 2,
             ..base(
                 4.5,
@@ -434,7 +436,7 @@ pub(crate) fn table() -> Vec<AnimalParams> {
             metabolism: 0.2,
             ambush: true,
             attacks: 1,
-            insects: 0.12,
+            insects: 0.3,
             ..base(
                 3.0,
                 25.0,

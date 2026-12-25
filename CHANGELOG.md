@@ -11,7 +11,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/). No release yet.
 - Settlements that farm, plant, build, hunt, fish and grow from camp to port town.
 - Disaster and Settle tools, a settlement count and charts for every species.
 
-Saves and export files from model 0.1.0 cannot be opened.
+Saves and export files from models 0.1.0 and 0.2.0 cannot be opened.
+
+### Fixed
+
+- Model 0.2.1: the small island keeps its rabbits, deer and hunters. Rabbits breed from spring to autumn and are harder to catch, deer are harder to catch, lynx and bears leave deer alone, hunters have small food of their own, and very rare prey is safer on small islands.
 
 - MIT license.
 - Engine in Rust: seeded islands with eight biomes, seasons, rain, soil water, grass, and individual rabbits, deer and wolves. Equal seeds and commands give equal worlds.

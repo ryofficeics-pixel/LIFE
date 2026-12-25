@@ -9,14 +9,6 @@ fn world(rate: f64) -> Engine {
     .unwrap()
 }
 
-fn grass(engine: &Engine) -> f64 {
-    let cells = engine.world().terrain.iter().zip(&engine.world().grass);
-    cells
-        .filter(|(t, _)| t.passable())
-        .map(|(_, &g)| f64::from(g))
-        .sum()
-}
-
 #[test]
 fn every_disaster_can_be_triggered_and_ends() {
     for kind in Disaster::ALL {
@@ -46,11 +38,11 @@ fn a_wildfire_burns_grass() {
         .unwrap() as u32;
     let kind = Disaster::Wildfire;
     burnt.apply(Command::Disaster { kind, cell }).unwrap();
-    for _ in 0..10 {
-        burnt.step();
-        calm.step();
-    }
-    assert!(grass(&burnt) < grass(&calm));
+    burnt.step();
+    calm.step();
+    // The island total also depends on how many grazers the fire killed.
+    let at = |e: &Engine| e.world().grass[cell as usize];
+    assert!(at(&burnt) < at(&calm) * 0.5, "{} {}", at(&burnt), at(&calm));
 }
 
 #[test]

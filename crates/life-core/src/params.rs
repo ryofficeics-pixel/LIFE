@@ -56,6 +56,9 @@ pub struct Params {
     pub cover_factor: f64,
     /// Living prey per cell at which a hunter's success is halved.
     pub scarce_prey: f64,
+    /// Islands of the playable sizes count as at least this many cells for `scarce_prey`,
+    /// so a small one does not lose its last few dozen prey.
+    pub scarce_area: u32,
     pub edible_share: f64,
     pub meat_energy: f64,
 
@@ -189,6 +192,7 @@ impl Default for Params {
             cover_grass: 36.0,
             cover_factor: 0.6,
             scarce_prey: 0.002,
+            scarce_area: 20_000,
             edible_share: 0.9,
             meat_energy: 7.0,
 

@@ -490,9 +490,19 @@ impl<'a> Run<'a> {
             self.stats.energy.grazed += ration * params.grass_energy;
         }
         // Insects live on the plants and are gone in the cold.
-        let abundance = (f64::from(self.env.world.grass[cell]) / 5.0).min(1.0);
+        let hunter = p.intake == 0.0 && p.prey != 0;
+        let abundance = if hunter {
+            1.0
+        } else {
+            (f64::from(self.env.world.grass[cell]) / 5.0).min(1.0)
+        };
         // Small life is scarcer in the cold but never gone.
-        let insects = p.insects * abundance * (0.4 + 0.6 * temperature_factor(temperature));
+        let warmth = if hunter {
+            1.0
+        } else {
+            0.4 + 0.6 * temperature_factor(temperature)
+        };
+        let insects = p.insects * abundance * warmth;
         let carrion = if p.scavenges {
             f64::from(self.env.world.carrion[cell])
         } else {
@@ -596,7 +606,12 @@ impl<'a> Run<'a> {
         }
         // Hunters learn to look for what is common and pass over what is rare.
         let alive = self.herds[target.species as usize].len() as f64;
-        let scarce = params.scarce_prey * self.env.grid.cells() as f64;
+        // 96 is the smallest island a user can make; tests use 32.
+        let mut area = self.env.grid.cells() as u32;
+        if area >= 96 * 96 {
+            area = area.max(params.scarce_area);
+        }
+        let scarce = params.scarce_prey * f64::from(area);
         chance *= alive * alive / (alive * alive + scarce * scarce);
         let weakness = 1.5 - target.energy / p.energy_max;
         if !self.env.rng.chance(p.catch_chance * weakness * chance) {

@@ -1,4 +1,4 @@
-use life_core::{Command, Config, Engine, Event, EventRow, Species, Terrain};
+use life_core::{Command, Config, Engine, Event, EventRow, Params, Species, Terrain};
 
 fn engine(rabbits: u32, deer: u32, wolves: u32) -> Engine {
     Engine::new(Config {
@@ -9,6 +9,20 @@ fn engine(rabbits: u32, deer: u32, wolves: u32) -> Engine {
         ..Config::default()
     })
     .unwrap()
+}
+
+/// Wolves that cannot live on small prey, so they starve on schedule.
+fn starving_wolves(wolves: u32) -> Engine {
+    let mut params = Params::default();
+    params.animals[Species::Wolf as usize].insects = 0.0;
+    let config = Config {
+        seed: "meadow".into(),
+        size: 32,
+        animals: vec![0, 0, wolves],
+        disaster_rate: 0.0,
+        ..Config::default()
+    };
+    Engine::with_params(config, params).unwrap()
 }
 
 fn run(engine: &mut Engine, days: u32) -> Vec<EventRow> {
@@ -77,7 +91,7 @@ fn diversity_is_zero_for_one_species_and_ln3_for_an_even_mix() {
 
 #[test]
 fn extinction_fires_once() {
-    let mut engine = engine(0, 0, 5);
+    let mut engine = starving_wolves(5);
     let events = run(&mut engine, 200);
     let gone = |e: &&EventRow| {
         matches!(
@@ -132,7 +146,7 @@ fn drought_fires_once_and_again_after_recovery() {
 
 #[test]
 fn a_crash_fires_when_a_population_halves() {
-    let mut engine = engine(0, 0, 40);
+    let mut engine = starving_wolves(40);
     let events = run(&mut engine, 200);
     let first = events
         .iter()

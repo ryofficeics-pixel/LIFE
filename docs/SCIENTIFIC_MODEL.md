@@ -1,6 +1,6 @@
 # Scientific model
 
-Model version: `0.2.0`. Implemented in `crates/life-core`; every number lives in `params.rs`. Not validated against field data.
+Model version: `0.2.1`. Implemented in `crates/life-core`; every number lives in `params.rs`. Not validated against field data.
 
 ## Claim level
 
@@ -108,8 +108,8 @@ The traits of all 21 species are one table in `species.rs`, which is the authori
 | Beaver | lake, marsh | plants | |
 | Wild boar | grass, forest, marsh, field, plantation | plants, roots and insects, carrion | herd |
 | Fox | land | vole, rabbit, mallard, frog, insects, carrion | |
-| Lynx | forest, hills, plantation | rabbit, deer, fox, vole | ambush |
-| Bear | forest, hills, marsh, grass, mountain | plants, deer, insects, carrion | sleeps in winter |
+| Lynx | forest, hills, plantation | rabbit, fox, vole | ambush |
+| Bear | forest, hills, marsh, grass, mountain | plants, insects, carrion | sleeps in winter |
 | Otter | lake, marsh, beach | carp, frog, small prey | |
 | Seal | sea, beach | herring, other fish | breeds in autumn |
 | Mallard | lake, marsh | plants, insects | flock |
@@ -132,6 +132,7 @@ BMR   = 0.293 · M^0.75 · metabolism                 MJ per day
 cost  = 1.8 · BMR · cold + 0.05 · BMR · cells_moved
 cold  = 1 + 0.02 · max(0, −T)
 small = supply · min(1, G/5) · (0.4 + 0.6 · g_T)    insects and other unmodelled food
+small = supply                                      for species that eat no plants but hunt
 ```
 
 Plants give 10 MJ per kg. Plant intake with `a = G − G_res` is `I · a / (a + 1 kg)`, up to `a` and to `E max`. A dormant sleeper pays 0.2 · BMR; an animal away from the map pays nothing. Carrion keeps 80% per day.
@@ -152,7 +153,8 @@ p = p_base · (1.5 − E_prey/E_max) · biome · cover · herd · pack · scarci
 cover    = 0.6 for a rabbit where G > 36 kg, else 1
 herd     = 1 / (1 + 0.03 · (same-cell prey − 1)), social prey only
 pack     = 1 + 0.1 · kin within 3 cells (at most 5), social hunters only
-scarcity = n² / (n² + h²), n = living of the prey species, h = 0.002 · cells
+scarcity = n² / (n² + h²), n = living of the prey species, h = 0.002 · area
+area     = cells, but at least 20,000 on islands of 96 per side or more
 ```
 
 `scarcity` stands for prey switching: hunters pass over what is rare. The meal is `0.9 · M_prey · 7 MJ/kg` up to `E max`; the rest stays as carrion.
@@ -213,9 +215,13 @@ Counts, births and deaths by species and cause; grass on open land; animal bioma
 
 ## Survey results
 
-`cargo run --release -p life-core --example survey -- 40 5` (seeds 0 to 39, disasters on): all 21 species alive after 5 years in 40 of 40. These seeds were also used while tuning, and newcomers count as survival. Median mean counts for lynx (2), otter (1), seal (3), heron (4) show these last mainly through newcomers.
+`cargo run --release -p life-core --example survey -- 40 5` (seeds 0 to 39, disasters on): all 21 species alive after 5 years in 40 of 40. Newcomers count as survival. Median mean counts: rabbit 3,468, deer 239, wolf 38, vole 4,990.
 
-A 30-year run of one seed: on the default map most species persist but rabbits swing between tens and several hundred. On the 96 map many hunters and the rabbits stay near the newcomer number: **the small island is too small for this many species**. No sensitivity table exists for 0.2.0.
+Small island (96, a quarter of the default animals), mean of years 6 to 10: the average of seeds 0 to 3 has at least 100 rabbits, 10 deer and 5 wolves (tested). Single islands differ widely, and a few keep only a handful of rabbits. No sensitivity table exists for 0.2.
+
+### Small food of hunters
+
+Species that hunt and eat no plants get a fixed daily supply of unmodelled prey (MJ): wolf 7.6, lynx 6.3, otter 3.1, seal 17, eagle 2.5, fox 2.3, heron 0.85, owl 0.4, pike 0.3. For wolves it is just below their resting cost, so a wolf with nothing to hunt starves over about a year.
 
 ## Assumptions and limitations
 
