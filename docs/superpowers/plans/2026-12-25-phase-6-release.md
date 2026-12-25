@@ -2,7 +2,7 @@
 
 > Written for inline execution in the same session as phases 1 to 5.
 
-**Goal:** the app opens and runs offline, draws fast enough, can be used by keyboard, and CI can publish it.
+**Goal:** the app opens and runs offline, draws fast enough, can be used by keyboard, and can be published.
 
 **Spec:** [ROADMAP](../../ROADMAP.md) phase 6, T17 to T19 in [TEST_PLAN](../../TEST_PLAN.md), NFR-02 to NFR-07 and AC-08 in [PRD](../../PRD.md).
 
@@ -26,6 +26,6 @@
 - [x] **4. Accessibility scan.** axe-core on every screen, panel and dialog; targets at least 44 px.
 - [x] **5. Speed.** Measure, profile, then fix only what the profile shows: pre-drawn animals, no repaint of a texture that is not visible.
 - [x] **6. Storage safety.** Ask for persistent storage after the first world.
-- [x] **7. Deploy job.** Runs on the default branch when Pages is on.
+- [x] **7. Deployment.** `vercel.json` and `scripts/vercel-build.sh`.
 - [x] **8. Audits and documents.**
-- [ ] **9. AC-08.** Open the deployed address by hand, online and offline. Needs the owner to turn Pages on and merge.
+- [ ] **9. AC-08.** Open the deployed address by hand, online and offline. Needs the owner to import the repository on Vercel.

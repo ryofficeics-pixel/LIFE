@@ -1,6 +1,6 @@
 # Deployment
 
-**Nothing is deployed.** The deploy job needs GitHub Pages, which is off.
+**Nothing is deployed.** The owner deploys it on Vercel.
 
 ## Prerequisites
 
@@ -29,14 +29,13 @@ CI uses the same setting, so its tests cover the file that would be deployed.
 
 ## Hosting
 
-Static files only: GitHub Pages through GitHub Actions, with Vite `base: '/LIFE/'`.
+Vercel, static files only, served from the root path. `vercel.json` holds every setting; `scripts/vercel-build.sh` installs Rust and wasm-pack, which the Vercel build image lacks, then builds.
 
-The `deploy` job in `.github/workflows/ci.yml` publishes the tested build after a push to the default branch. It fails while Pages is off. To turn it on:
+1. Vercel, Add New, Project, import `ryofficeics-pixel/LIFE`.
+2. Leave Root Directory at the repository root and the build settings untouched.
+3. Deploy. Each later push to the production branch deploys again.
 
-1. Repository Settings, Pages, Source: GitHub Actions.
-2. Actions, newest CI run on the default branch, Re-run all jobs.
-
-The address will be `https://ryofficeics-pixel.github.io/LIFE/`. Alternative: Vercel with `base: '/'`.
+The production branch is the repository's default branch unless changed in the project settings.
 
 ## PWA updates
 
@@ -51,4 +50,4 @@ The address will be `https://ryofficeics-pixel.github.io/LIFE/`. Alternative: Ve
 
 ## Rollback
 
-Redeploy the previous commit. If the schema version rose, the older build refuses newer saves; export first.
+Vercel, Deployments, choose the previous one, Instant Rollback. If the schema version rose, the older build refuses newer saves; export first.

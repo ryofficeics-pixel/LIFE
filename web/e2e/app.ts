@@ -39,6 +39,10 @@ export async function runDays(page: Page, days: number) {
 
 /** Taps the middle of the map, which the start camera puts on the middle cell. */
 export async function tapMiddle(page: Page) {
+  // A panel that just opened resizes the map, and the camera follows one frame later.
+  await page.evaluate(
+    () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
+  );
   const box = (await page.locator('.map canvas').boundingBox())!;
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
 }

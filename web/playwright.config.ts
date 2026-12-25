@@ -8,14 +8,14 @@ const launchOptions = existsSync(bundled) ? { executablePath: bundled } : {};
 export default defineConfig({
   testDir: 'e2e',
   forbidOnly: !!process.env.CI,
-  use: { baseURL: 'http://localhost:4173/LIFE/', trace: 'retain-on-failure', launchOptions },
+  use: { baseURL: 'http://localhost:4173/', trace: 'retain-on-failure', launchOptions },
   projects: [
     { name: 'phone', use: { viewport: { width: 360, height: 800 }, hasTouch: true, isMobile: true } },
     { name: 'desktop', use: { viewport: { width: 1280, height: 800 } } },
   ],
   webServer: {
     command: 'npm run build && npm run preview',
-    url: 'http://localhost:4173/LIFE/',
+    url: 'http://localhost:4173/',
     reuseExistingServer: false,
     timeout: 120_000,
   },

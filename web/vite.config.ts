@@ -3,8 +3,6 @@ import { VitePWA } from 'vite-plugin-pwa';
 import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
-  // GitHub Pages serves the project under /LIFE/. Override with LIFE_BASE for another host.
-  base: process.env.LIFE_BASE ?? '/LIFE/',
   plugins: [
     react(),
     VitePWA({

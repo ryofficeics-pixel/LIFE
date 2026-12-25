@@ -11,7 +11,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/). No release yet.
 - Charts and tables of populations, grass, births, deaths and diversity; an event log.
 - Several saved worlds with autosave, recovery from a damaged save, export and import.
 - Offline use after the first visit, with an update notice that saves first.
-- Survey and benchmark programs, unit, scenario and end-to-end tests, CI with a deploy job.
+- Survey and benchmark programs, unit, scenario and end-to-end tests, CI, Vercel build setup.
 - Project documentation set, design direction, open-source reference audit.
 - Ponytail and Superpowers plugin declarations, vendored anti-slop skills.
 
