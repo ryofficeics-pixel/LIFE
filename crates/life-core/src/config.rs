@@ -1,6 +1,7 @@
 use serde::{Deserialize, Serialize};
 
-pub const SIZES: [u16; 3] = [32, 64, 96];
+/// 32 is for tests; the interface offers the other three.
+pub const SIZES: [u16; 4] = [32, 96, 192, 288];
 pub const MAX_ANIMALS: usize = 50_000;
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -19,10 +20,10 @@ impl Default for Config {
     fn default() -> Self {
         Self {
             seed: "life".into(),
-            size: 64,
-            rabbits: 200,
-            deer: 30,
-            wolves: 3,
+            size: 192,
+            rabbits: 4000,
+            deer: 300,
+            wolves: 12,
             temp_offset: 0.0,
             rain_mult: 1.0,
         }
@@ -36,7 +37,10 @@ impl Config {
 
     pub fn validate(&self) -> Result<(), String> {
         if !SIZES.contains(&self.size) {
-            return Err(format!("size must be 32, 64 or 96, got {}", self.size));
+            return Err(format!(
+                "size must be 32, 96, 192 or 288, got {}",
+                self.size
+            ));
         }
         let animals = u64::from(self.rabbits) + u64::from(self.deer) + u64::from(self.wolves);
         if animals > MAX_ANIMALS as u64 {

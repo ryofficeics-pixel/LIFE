@@ -81,7 +81,7 @@ fn rejects_truncated_snapshot() {
 #[test]
 fn rejects_wrong_cell_count() {
     let state = Engine::new(config("meadow")).unwrap().save();
-    let shrunk = state.replacen("\"size\":32", "\"size\":64", 1);
+    let shrunk = state.replacen("\"size\":32", "\"size\":96", 1);
     assert_ne!(state, shrunk);
     assert!(Engine::load(&shrunk).err().unwrap().contains("cell"));
 }

@@ -23,13 +23,17 @@ impl Grid {
     }
 
     pub fn neighbours(self, cell: usize) -> impl Iterator<Item = usize> {
+        (0..6).filter_map(move |direction| self.neighbour(cell, direction))
+    }
+
+    /// Directions run counter-clockwise from east; 6 and above have no neighbour.
+    pub fn neighbour(self, cell: usize, direction: usize) -> Option<usize> {
         let (row, col) = self.row_col(cell);
         let offsets = if row % 2 == 0 { EVEN_ROW } else { ODD_ROW };
-        offsets.into_iter().filter_map(move |(dc, dr)| {
-            let (r, c) = (row + dr, col + dc);
-            let inside = (0..self.size).contains(&r) && (0..self.size).contains(&c);
-            inside.then_some((r * self.size + c) as usize)
-        })
+        let (dc, dr) = offsets.get(direction)?;
+        let (r, c) = (row + dr, col + dc);
+        let inside = (0..self.size).contains(&r) && (0..self.size).contains(&c);
+        inside.then_some((r * self.size + c) as usize)
     }
 
     pub fn distance(self, a: usize, b: usize) -> u32 {

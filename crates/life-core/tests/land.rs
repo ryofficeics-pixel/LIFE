@@ -55,16 +55,70 @@ fn hex_distance_matches_walking() {
 }
 
 #[test]
-fn every_seed_gives_mostly_soil_and_some_water() {
-    for size in [32, 64, 96] {
-        for seed in 0..50 {
+fn every_seed_gives_an_island_with_every_biome() {
+    for size in [96, 192] {
+        for seed in 0..25 {
             let engine = engine(size, &seed.to_string(), 1.0);
             let terrain = &engine.world().terrain;
-            let count = |kind| terrain.iter().filter(|&&t| t == kind).count();
-            let soil = count(Terrain::Soil) as f64 / terrain.len() as f64;
-            assert!((0.5..=0.95).contains(&soil), "{size}/{seed}: soil {soil}");
-            assert!(count(Terrain::Water) > 0, "{size}/{seed}: no water");
+            let share = |test: &dyn Fn(Terrain) -> bool| {
+                terrain.iter().filter(|&&t| test(t)).count() as f64 / terrain.len() as f64
+            };
+            let land = share(&|t| t.passable());
+            assert!((0.5..=0.75).contains(&land), "{size}/{seed}: land {land}");
+            for kind in Terrain::ALL {
+                assert!(share(&|t| t == kind) > 0.0, "{size}/{seed}: {kind:?}");
+            }
+            assert!(share(&|t| t == Terrain::Sea) > 0.15, "{size}/{seed}: sea");
         }
+    }
+}
+
+#[test]
+fn sea_touches_the_edge_and_lakes_do_not() {
+    let engine = engine(96, "meadow", 1.0);
+    let grid = Grid::new(96);
+    let terrain = &engine.world().terrain;
+    let edge = |c: usize| !(96..95 * 96).contains(&c) || c.is_multiple_of(96) || c % 96 == 95;
+    let mut open: Vec<usize> = (0..grid.cells())
+        .filter(|&c| edge(c) && terrain[c] == Terrain::Sea)
+        .collect();
+    let mut reached = vec![false; grid.cells()];
+    open.iter().for_each(|&c| reached[c] = true);
+    while let Some(cell) = open.pop() {
+        for n in grid.neighbours(cell) {
+            if terrain[n] == Terrain::Sea && !reached[n] {
+                reached[n] = true;
+                open.push(n);
+            }
+        }
+    }
+    for cell in 0..grid.cells() {
+        assert_eq!(terrain[cell] == Terrain::Sea, reached[cell]);
+        assert!(!(edge(cell) && terrain[cell] == Terrain::Lake));
+    }
+}
+
+#[test]
+fn biomes_limit_grass() {
+    let mut world = engine(96, "meadow", 1.0);
+    for _ in 0..500 {
+        world.step();
+    }
+    let mean = |kind| {
+        let cells: Vec<usize> = (0..96 * 96)
+            .filter(|&c| world.world().terrain[c] == kind)
+            .collect();
+        cells
+            .iter()
+            .map(|&c| f64::from(world.world().grass[c]))
+            .sum::<f64>()
+            / cells.len() as f64
+    };
+    assert!(mean(Terrain::Grassland) > 1.5 * mean(Terrain::Forest));
+    assert!(mean(Terrain::Forest) > mean(Terrain::Beach));
+    assert!(mean(Terrain::Beach) > 0.0);
+    for barren in [Terrain::Sea, Terrain::Lake, Terrain::Mountain] {
+        assert_eq!(mean(barren), 0.0);
     }
 }
 
@@ -98,7 +152,7 @@ fn summer_is_warmest_and_winter_coldest() {
     assert!(winter < spring - 5.0 && winter < autumn - 5.0);
     assert!(close(
         temperature(0, 1.0, 2.0, &p),
-        temperature(0, 0.5, 0.0, &p) - 3.0 + 2.0
+        temperature(0, 0.5, 0.0, &p) - 6.0 + 2.0
     ));
     assert_eq!(Season::of(89), Season::Spring);
     assert_eq!(Season::of(90), Season::Summer);
@@ -155,15 +209,13 @@ fn grass_respects_zero_and_tiny_capacity() {
 #[test]
 fn a_world_without_rain_loses_its_grass() {
     let mut world = engine(32, "meadow", 0.0);
-    let grid = Grid::new(32);
-    let inland: Vec<usize> = (0..grid.cells())
-        .filter(|&c| world.world().terrain[c] == Terrain::Soil)
-        .filter(|&c| {
-            grid.neighbours(c)
-                .all(|n| world.world().terrain[n] != Terrain::Water)
-        })
-        .collect();
-    let biomass = |e: &Engine| inland.iter().map(|&c| e.world().grass[c]).sum::<f64>();
+    let inland: Vec<usize> = (0..32 * 32).filter(|&c| !world.world().moist[c]).collect();
+    let biomass = |e: &Engine| {
+        inland
+            .iter()
+            .map(|&c| f64::from(e.world().grass[c]))
+            .sum::<f64>()
+    };
     let start = biomass(&world);
     assert!(start > 0.0);
     for _ in 0..5 * 360 {
@@ -176,7 +228,7 @@ fn a_world_without_rain_loses_its_grass() {
 #[test]
 fn a_default_world_keeps_its_grass() {
     let mut world = engine(32, "meadow", 1.0);
-    let biomass = |e: &Engine| e.world().grass.iter().sum::<f64>();
+    let biomass = |e: &Engine| e.world().grass.iter().map(|&g| f64::from(g)).sum::<f64>();
     let start = biomass(&world);
     for _ in 0..5 * 360 {
         world.step();
@@ -189,7 +241,6 @@ fn a_default_world_keeps_its_grass() {
     assert!(after_winter > 0.2 * start, "{start} -> {after_winter}");
     assert!(midsummer > 1.8 * start, "{start} -> {midsummer}");
     for (cell, &g) in world.world().grass.iter().enumerate() {
-        let soil = world.world().terrain[cell] == Terrain::Soil;
-        assert!(soil || g == 0.0);
+        assert!(world.world().terrain[cell].passable() || g == 0.0);
     }
 }

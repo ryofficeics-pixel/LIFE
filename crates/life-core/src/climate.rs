@@ -1,9 +1,11 @@
 use crate::{Params, Rng};
+use serde::Serialize;
 
 pub const SEASON_DAYS: u32 = 90;
 pub const YEAR_DAYS: u32 = 4 * SEASON_DAYS;
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub enum Season {
     Spring,
     Summer,
@@ -22,12 +24,19 @@ impl Season {
     }
 }
 
-/// Air temperature in °C at sea-level-to-peak elevation 0..1.
-pub fn temperature(day: u32, elevation: f64, offset: f64, p: &Params) -> f64 {
+/// Air temperature in °C at middle elevation.
+pub fn season_temperature(day: u32, offset: f64, p: &Params) -> f64 {
     let turn = (f64::from(day) - p.temp_lag_days) / f64::from(YEAR_DAYS);
-    p.temp_mean + p.temp_amplitude * libm::sin(core::f64::consts::TAU * turn)
-        - p.temp_lapse * (elevation - 0.5)
-        + offset
+    p.temp_mean + p.temp_amplitude * libm::sin(core::f64::consts::TAU * turn) + offset
+}
+
+/// Air temperature in °C at an elevation of 0 to 1.
+pub fn at_elevation(season: f64, elevation: f64, p: &Params) -> f64 {
+    season - p.temp_lapse * (elevation - 0.5)
+}
+
+pub fn temperature(day: u32, elevation: f64, offset: f64, p: &Params) -> f64 {
+    at_elevation(season_temperature(day, offset, p), elevation, p)
 }
 
 /// Rain depth of one day in mm. Always draws twice so the multiplier cannot shift the stream.

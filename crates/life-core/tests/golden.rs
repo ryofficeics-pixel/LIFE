@@ -17,7 +17,10 @@ fn fnv1a(text: &str) -> String {
 fn snapshot_hash_matches_golden() {
     let config = Config {
         seed: "golden".into(),
-        size: 32,
+        size: 96,
+        rabbits: 500,
+        deer: 75,
+        wolves: 8,
         ..Config::default()
     };
     let days = 400;

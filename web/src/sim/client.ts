@@ -1,24 +1,44 @@
-import type { Config, Envelope, Frame, Message, Request } from './protocol';
+import { appendEvents, appendMetrics, type HistoryRow } from './history';
+import type {
+  Command,
+  Config,
+  EventRow,
+  Frame,
+  Land,
+  Message,
+  Opened,
+  Replies,
+  Request,
+  ToWorker,
+} from './protocol';
 
 export interface SimState {
+  opened: Opened | null;
+  land: Land | null;
   frame: Frame | null;
+  metrics: HistoryRow[];
+  events: EventRow[];
   running: boolean;
   /** Set when the engine stopped; every later request fails. */
   failure: string | null;
 }
 
 interface Pending {
-  resolve(value: string | null): void;
+  resolve(value: Replies[Request['type']]): void;
   reject(error: Error): void;
 }
 
+const EMPTY = { opened: null, land: null, frame: null, metrics: [], events: [], running: false };
+
 const spawn = () => new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' });
+const nextFrame = (callback: () => void) =>
+  'requestAnimationFrame' in globalThis ? requestAnimationFrame(callback) : setTimeout(callback);
 
 export class SimClient {
-  private state: SimState = { frame: null, running: false, failure: null };
+  private state: SimState = { ...EMPTY, failure: null };
   private listeners = new Set<() => void>();
   private pending = new Map<number, Pending>();
-  private queue: Envelope[] | null = [];
+  private queue: ToWorker[] | null = [];
   private nextId = 1;
   private worker: Worker;
 
@@ -33,23 +53,32 @@ export class SimClient {
 
   subscribe = (listener: () => void) => {
     this.listeners.add(listener);
-    return () => this.listeners.delete(listener);
+    return () => {
+      this.listeners.delete(listener);
+    };
   };
 
   getState = () => this.state;
 
-  request(request: Request): Promise<string | null> {
+  request<R extends Request>(request: R): Promise<Replies[R['type']]> {
     if (this.state.failure) return Promise.reject(new Error(this.state.failure));
-    const envelope = { id: this.nextId++, request };
+    const id = this.nextId++;
     return new Promise((resolve, reject) => {
-      this.pending.set(envelope.id, { resolve, reject });
-      if (this.queue) this.queue.push(envelope);
-      else this.worker.postMessage(envelope);
+      this.pending.set(id, { resolve: resolve as Pending['resolve'], reject });
+      if (this.queue) this.queue.push({ id, request });
+      else this.worker.postMessage({ id, request });
     });
   }
 
-  create = (config: Config) => this.replaceWorld({ type: 'create', config });
-  load = (state: string) => this.replaceWorld({ type: 'load', state });
+  async create(config: Config) {
+    const opened = await this.request({ type: 'create', config });
+    this.update({ ...EMPTY, opened });
+  }
+
+  async load(state: string, metrics: HistoryRow[], events: EventRow[]) {
+    const opened = await this.request({ type: 'load', state });
+    this.update({ ...EMPTY, opened, metrics, events });
+  }
 
   async run(daysPerSecond: number) {
     await this.request({ type: 'run', daysPerSecond });
@@ -61,28 +90,38 @@ export class SimClient {
     this.update({ running: false });
   }
 
-  async step() {
-    await this.request({ type: 'step' });
+  async close() {
+    if (this.state.opened) await this.pause();
+    this.update(EMPTY);
   }
 
-  private async replaceWorld(request: Request) {
-    await this.request(request);
-    this.update({ running: false });
-  }
+  step = () => this.request({ type: 'step' });
+  command = (command: Command) => this.request({ type: 'command', command });
+  inspect = (cell: number) => this.request({ type: 'inspect', cell });
+  check = (state: string) => this.request({ type: 'check', state });
+  save = () => this.request({ type: 'save' });
 
   private receive(message: Message) {
     switch (message.type) {
       case 'ready': {
         const queued = this.queue ?? [];
         this.queue = null;
-        for (const envelope of queued) this.worker.postMessage(envelope);
+        for (const item of queued) this.worker.postMessage(item);
         break;
       }
       case 'fatal':
         this.fail(message.message);
         break;
       case 'frame':
-        this.update({ frame: message.frame });
+        nextFrame(() => this.worker.postMessage({ drawn: true } satisfies ToWorker));
+        // A frame of a world that is being replaced may still arrive.
+        if (!this.state.opened) break;
+        this.update({
+          frame: message.frame,
+          land: message.land ?? this.state.land,
+          metrics: appendMetrics(this.state.metrics, message.metrics),
+          events: appendEvents(this.state.events, message.events),
+        });
         break;
       case 'reply': {
         const pending = this.pending.get(message.id);
