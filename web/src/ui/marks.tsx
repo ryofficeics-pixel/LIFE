@@ -1,18 +1,19 @@
 import { SPECIES_COLOUR } from '../render/palette';
-import { DEER, OUTLINE, WOLF } from '../render/shapes';
+import { OUTLINE, OUTLINES, SPECIES_SHAPE } from '../render/shapes';
 import type { Species } from '../sim/protocol';
 
-const points = (outline: typeof DEER) => outline.map(([x, y]) => `${x},${y}`).join(' ');
+const points = (outline: readonly (readonly [number, number])[]) => outline.map(([x, y]) => `${x},${y}`).join(' ');
 
 /** The same shape and colour as on the map. */
 export function SpeciesMark({ species }: { species: Species }) {
   const paint = { fill: SPECIES_COLOUR[species], stroke: OUTLINE, strokeWidth: 0.25 };
+  const shape = SPECIES_SHAPE[species];
   return (
     <svg className="mark" viewBox="-1.4 -1.4 2.8 2.8" aria-hidden="true">
-      {species === 'rabbit' ? (
+      {shape === 'circle' ? (
         <circle r="0.95" {...paint} />
       ) : (
-        <polygon points={points(species === 'deer' ? DEER : WOLF)} {...paint} />
+        <polygon points={points(OUTLINES[shape])} {...paint} />
       )}
     </svg>
   );

@@ -29,12 +29,12 @@ export function appendMetrics(rows: HistoryRow[], added: MetricRow[]): HistoryRo
 }
 
 function merge(a: HistoryRow, b: HistoryRow): HistoryRow {
-  const add = <T extends number[]>(x: T, y: T) => x.map((v, i) => v + y[i]!) as T;
+  const add = (x: number[], y: number[]) => x.map((v, i) => v + y[i]!);
   return {
     ...b,
     span: a.span + b.span,
     births: add(a.births, b.births),
-    deaths: a.deaths.map((d, i) => add(d, b.deaths[i]!)) as MetricRow['deaths'],
+    deaths: a.deaths.map((d, i) => add(d, b.deaths[i]!)),
     rain: a.rain + b.rain,
   };
 }

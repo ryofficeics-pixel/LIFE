@@ -183,7 +183,7 @@ test('a world with no usable save stays stored and the open world stays open', a
   await db.put('saves', { ...(await db.get('saves', [id, 1])), state: 'bad:1' });
   db.close();
   await session.create('Fine', config);
-  await expect(session.open(id)).rejects.toThrow(/damaged/);
+  await expect(session.open(id)).rejects.toThrow(/could not be opened/);
   expect(session.getState().open!.name).toBe('Fine');
   expect(session.getState().worlds).toHaveLength(2);
 });

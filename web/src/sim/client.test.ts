@@ -1,3 +1,4 @@
+import { causes, wide } from '../sim/testing';
 import { expect, test, vi } from 'vitest';
 import { SimClient } from './client';
 import { DEFAULT_CONFIG } from './presets';
@@ -61,6 +62,9 @@ const frame: Frame = {
   animalCells: new Uint32Array(),
   animalSpecies: new Uint8Array(),
   animalIds: new Uint32Array(),
+  away: 0,
+  people: 0,
+  disasters: [],
 };
 const land = {
   size: 1,
@@ -70,15 +74,16 @@ const land = {
 };
 const row = (day: number): MetricRow => ({
   day,
-  counts: [1, 1, 1],
-  births: [0, 0, 0],
-  deaths: [[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]],
+  counts: wide(1, 1, 1),
+  births: wide(0, 0, 0),
+  deaths: causes([[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]]),
   grass: 1,
   animalBiomass: 1,
   groups: 4,
   shannon: 1,
   soilWater: 1,
   temperature: 1,
+  people: 0,
   rain: 0,
 });
 

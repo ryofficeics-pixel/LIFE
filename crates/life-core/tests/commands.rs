@@ -4,9 +4,8 @@ fn engine() -> Engine {
     Engine::new(Config {
         seed: "meadow".into(),
         size: 32,
-        rabbits: 100,
-        deer: 20,
-        wolves: 4,
+        animals: vec![100, 20, 4],
+        disaster_rate: 0.0,
         ..Config::default()
     })
     .unwrap()
@@ -118,7 +117,9 @@ fn painting_moves_everyone_to_land() {
     }
     assert!(engine.world().terrain.iter().any(|t| t.passable()));
     for cell in 0..grid.cells() {
-        assert!(engine.world().terrain[cell].passable() || engine.world().grass[cell] == 0.0);
+        assert!(
+            engine.world().terrain[cell] != Terrain::Mountain || engine.world().grass[cell] == 0.0
+        );
     }
     engine.step();
     assert!(Engine::load(&engine.save()).is_ok());

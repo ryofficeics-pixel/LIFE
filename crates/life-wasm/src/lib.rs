@@ -51,13 +51,15 @@ impl Sim {
         for _ in 0..days {
             self.engine.step();
         }
+        self.terrain_version += u32::from(self.engine.take_terrain_change());
     }
 
     pub fn command(&mut self, command_json: &str) -> Result<(), JsError> {
         let command = Command::from_json(command_json).map_err(js)?;
         let paints = matches!(command, Command::Paint { .. });
         self.engine.apply(command).map_err(js)?;
-        self.terrain_version += u32::from(paints);
+        let changed = self.engine.take_terrain_change();
+        self.terrain_version += u32::from(paints || changed);
         Ok(())
     }
 
@@ -124,7 +126,28 @@ impl Sim {
     /// Share of the largest possible sward, 0 to 1.
     pub fn grass(&self) -> Vec<f32> {
         let full = self.engine.params().grass_capacity as f32;
-        self.engine.world().grass.iter().map(|g| g / full).collect()
+        let grass = self.engine.world().grass.iter();
+        grass.map(|g| (g / full).min(1.0)).collect()
+    }
+
+    /// One bit per species that has left the map for the season.
+    pub fn away(&self) -> u32 {
+        let params = &self.engine.params().animals;
+        life_core::Species::ALL
+            .into_iter()
+            .filter(|&s| params[s as usize].leaves && self.engine.dormant(s))
+            .fold(0, |bits, s| bits | 1 << s as u32)
+    }
+
+    /// People in all settlements.
+    pub fn people(&self) -> f64 {
+        self.engine.settlements().iter().map(|s| s.people).sum()
+    }
+
+    /// The active disasters as a JSON list of kinds.
+    pub fn disasters(&self) -> String {
+        let active = self.engine.active_disasters();
+        json(&active.iter().map(|a| a.kind).collect::<Vec<_>>())
     }
 
     #[wasm_bindgen(js_name = animalCells)]

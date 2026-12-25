@@ -5,14 +5,14 @@ import { readPrefs } from '../app/prefs';
 import type { SaveStatus } from '../app/session';
 import { cellsAround } from '../render/hex';
 import { MapView } from '../render/MapView';
-import { SPECIES, type Species } from '../sim/protocol';
+import { type Disaster, SPECIES, type Species } from '../sim/protocol';
 import { Choice } from '../ui/choice';
 import { SpeciesMark } from '../ui/marks';
-import { animals, count, PLURAL, seasonName } from '../ui/text';
+import { animals, count, DISASTER_NAMES, PLURAL, seasonName } from '../ui/text';
 import { Inspector } from './Inspector';
-import { AddPanel, ClimatePanel, PaintPanel } from './Tools';
+import { AddPanel, ClimatePanel, DisasterPanel, PaintPanel, SettlePanel } from './Tools';
 
-const TOOLS = ['Inspect', 'Add', 'Paint', 'Climate'] as const;
+const TOOLS = ['Inspect', 'Add', 'Paint', 'Climate', 'Disaster', 'Settle'] as const;
 type Tool = (typeof TOOLS)[number];
 
 const SPEED_LABELS = ['1', '5', '20', 'Max'];
@@ -40,8 +40,8 @@ export function World({ still, onCreate }: { still: boolean; onCreate: () => voi
           <>
             <h1>LIFE</h1>
             <p>
-              An island with grass, rabbits, deer and wolves. One tick is one day. Change something
-              and see who survives it.
+              An island with 21 kinds of animal, weather, disasters and people who settle it. One tick
+              is one day. Change something and see who survives it.
             </p>
             <button type="button" className="primary" onClick={onCreate}>
               Create world
@@ -70,6 +70,7 @@ function OpenWorld({ name, still }: { name: string; still: boolean }) {
   const [amount, setAmount] = useState(10);
   const [terrain, setTerrain] = useState(6);
   const [radius, setRadius] = useState(1);
+  const [disaster, setDisaster] = useState<Disaster>('wildfire');
   const [speed, setSpeed] = useState(() => readPrefs().speed);
   const [message, setMessage] = useState('');
 
@@ -93,6 +94,13 @@ function OpenWorld({ name, still }: { name: string; still: boolean }) {
       );
     } else if (tool === 'Paint') {
       void attempt(session.command({ type: 'paint', cell, radius, terrain }), 'Painted.');
+    } else if (tool === 'Disaster') {
+      void attempt(
+        session.command({ type: 'disaster', kind: disaster, cell }),
+        `${DISASTER_NAMES[disaster]} started.`,
+      );
+    } else if (tool === 'Settle') {
+      void attempt(session.command({ type: 'settle', cell }), 'Camp founded.');
     } else setInspecting(true);
   };
   const choose = (next: Tool) => {
@@ -120,7 +128,7 @@ function OpenWorld({ name, still }: { name: string; still: boolean }) {
 
   const day = frame?.day ?? 0;
   // Counted from the frame: the daily metrics miss animals added since midnight.
-  const living = [0, 0, 0];
+  const living = SPECIES.map(() => 0);
   for (const s of frame?.animalSpecies ?? []) living[s]!++;
   return (
     <div className="world">
@@ -129,9 +137,18 @@ function OpenWorld({ name, still }: { name: string; still: boolean }) {
           <h1>{name}</h1>
           <p>
             Day {count(day)} · {seasonName(day)} · {frame ? Math.round(frame.temperature) : 0} °C
+            {frame && (frame.people > 0 || frame.disasters.length > 0) && (
+              <span>
+                {[
+                  ...(frame.people > 0 ? [`${count(frame.people)} people`] : []),
+                  ...frame.disasters.map((d) => DISASTER_NAMES[d]),
+                ].join(' · ')}
+              </span>
+            )}
           </p>
         </div>
-        <ul className="counts" aria-label="Living animals">
+        {/* Scrolls sideways, so it must take focus for keyboard users. */}
+        <ul className="counts" aria-label="Living animals" tabIndex={0}>
           {SPECIES.map((s, i) => (
             <li key={s}>
               <SpeciesMark species={s} />
@@ -178,6 +195,10 @@ function OpenWorld({ name, still }: { name: string; still: boolean }) {
       {tool === 'Paint' && (
         <PaintPanel {...{ terrain, radius, setTerrain, setRadius }} onClose={closePanels} />
       )}
+      {tool === 'Disaster' && (
+        <DisasterPanel {...{ disaster, setDisaster }} onClose={closePanels} />
+      )}
+      {tool === 'Settle' && <SettlePanel onClose={closePanels} />}
       {tool === 'Climate' && (
         <ClimatePanel
           tempOffset={client.getState().frame?.tempOffset ?? 0}

@@ -1,3 +1,4 @@
+import { causes, wide } from '../sim/testing';
 import { expect, test } from 'vitest';
 import type { HistoryRow } from '../sim/history';
 import { niceMax, range, thin } from './series';
@@ -5,15 +6,16 @@ import { niceMax, range, thin } from './series';
 const row = (day: number, span = 1): HistoryRow => ({
   day,
   span,
-  counts: [day, 0, 0],
-  births: [2 * span, 0, 0],
-  deaths: [[span, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]],
+  counts: wide(day, 0, 0),
+  births: wide(2 * span, 0, 0),
+  deaths: causes([[span, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]]),
   grass: 1,
   animalBiomass: 1,
   groups: 4,
   shannon: 1,
   soilWater: 1,
   temperature: 1,
+  people: 0,
   rain: 0,
 });
 

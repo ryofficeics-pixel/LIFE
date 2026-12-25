@@ -45,7 +45,7 @@ test('J2: ten wolves arrive and show up in counts, events and data', async ({ pa
   await page.getByRole('radio', { name: 'Seasons' }).check();
   await expect(page.getByText('You added 10 wolves.')).toBeHidden();
   await screen(page, 'Data');
-  await page.getByRole('radio', { name: 'All' }).check();
+  await page.getByRole('radio', { name: 'All', exact: true }).check();
   await page.getByRole('region', { name: 'Wolves' }).getByRole('button', { name: 'Table' }).click();
   const rows = page.getByRole('region', { name: 'Wolves, table' }).getByRole('row');
   expect(await rows.count()).toBeGreaterThan(10);
@@ -61,7 +61,10 @@ test('J3: a year without rain starves the island', async ({ page }) => {
   await runDays(page, 360);
   expect(await living(page, 'Rabbits')).toBeLessThan(before / 2);
   await screen(page, 'Events');
-  await expect(page.getByText(/^Drought/)).toBeVisible();
+  await page.getByRole('radio', { name: 'Droughts' }).check();
+  await expect(page.getByText(/Drought: soil water/)).toBeVisible();
+  // A year of 21 species fills the list, so narrow it to see the change.
+  await page.getByRole('radio', { name: 'Your changes' }).check();
   await expect(page.getByText('You set temperature to 0 °C and rain to 0%.')).toBeVisible();
   await screen(page, 'Data');
   await expect(page.getByRole('heading', { name: /Grass/ })).toBeVisible();
@@ -162,7 +165,7 @@ test('adding animals to the sea explains why nothing happened', async ({ page })
   await expect(page.getByText('Painted.')).toBeVisible();
   await page.getByRole('button', { name: 'Add' }).click();
   await tapMiddle(page);
-  await expect(page.getByText('animals cannot stand there')).toBeVisible();
+  await expect(page.getByText('that species cannot live there')).toBeVisible();
 });
 
 test('no screen scrolls sideways', async ({ page }) => {
@@ -177,11 +180,32 @@ test('no screen scrolls sideways', async ({ page }) => {
     expect(overflow, name).toBe(0);
   }
   await screen(page, 'World');
-  for (const tool of ['Add', 'Paint', 'Climate']) {
+  for (const tool of ['Add', 'Paint', 'Climate', 'Disaster', 'Settle']) {
     await page.getByRole('button', { name: tool }).click();
     await expect(page.getByRole('button', { name: 'Close' })).toBeInViewport({ ratio: 1 });
   }
   const title = (await page.locator('.ledger-title').boundingBox())!;
   const status = (await page.locator('.saving p').boundingBox())!;
   expect(title.x + title.width).toBeLessThanOrEqual(status.x);
+});
+
+test('a camp is founded and a disaster struck from the toolbar', async ({ page }) => {
+  await start(page);
+  await page.getByRole('button', { name: 'Paint' }).click();
+  await page.getByRole('radio', { name: 'Grassland' }).check();
+  await tapMiddle(page);
+  await expect(page.getByText('Painted.')).toBeVisible();
+  await page.getByRole('button', { name: 'Settle' }).click();
+  await tapMiddle(page);
+  await expect(page.getByText('Camp founded.')).toBeVisible();
+  await expect(page.getByText(/20 people/)).toBeVisible();
+  await page.getByRole('button', { name: 'Disaster' }).click();
+  await page.getByRole('radio', { name: 'Ashfall' }).check();
+  await tapMiddle(page);
+  await expect(page.getByText('Ashfall started.')).toBeVisible();
+  await runDays(page, 30);
+  await screen(page, 'Events');
+  await page.getByRole('radio', { name: 'Your changes' }).check();
+  await expect(page.getByText('You founded a camp.')).toBeVisible();
+  await expect(page.getByText('You set off an ashfall.')).toBeVisible();
 });

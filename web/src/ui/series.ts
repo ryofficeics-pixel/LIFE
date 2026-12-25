@@ -19,10 +19,8 @@ export function thin(rows: HistoryRow[], max: number): HistoryRow[] {
     points.push({
       ...last,
       span: days,
-      births: last.births.map((_, s) => mean((r) => r.births[s]!)) as HistoryRow['births'],
-      deaths: last.deaths.map((causes, s) =>
-        causes.map((_, c) => mean((r) => r.deaths[s]![c]!)),
-      ) as HistoryRow['deaths'],
+      births: last.births.map((_, s) => mean((r) => r.births[s]!)),
+      deaths: last.deaths.map((causes, s) => causes.map((_, c) => mean((r) => r.deaths[s]![c]!))),
       rain: mean((r) => r.rain),
     });
   }

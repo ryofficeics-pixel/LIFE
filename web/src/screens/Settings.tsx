@@ -180,18 +180,20 @@ export function Settings({ still, onStill, onNew, onOpened }: SettingsProps) {
         <h2>About the model</h2>
         <p>
           Every animal is simulated on its own: it ages, burns energy, looks for food, flees, breeds
-          and dies. Grass grows with temperature and soil water. The structure follows standard
-          ecology.
+          and dies. Each species has its own ground, food and breeding season. Some hunt in packs or
+          keep to herds, frogs and bears sleep through winter, and storks leave. Plants grow with
+          temperature and water. People farm, fish, hunt and build by fixed rules.
         </p>
         <p>
-          The numbers are assumptions, tuned until all three species usually last five years on the
+          The numbers are assumptions, tuned until all 21 species usually last five years on the
           default map. None is measured data. Do not use LIFE to predict a real place.
         </p>
         <ul>
           <li>Space is compressed: a real wolf needs far more land than this island has.</li>
-          <li>There are no sexes, genes, diseases or decomposers.</li>
+          <li>Behaviour is a short list of rules, far simpler than a real animal.</li>
+          <li>Some species last only because newcomers arrive from outside the island.</li>
+          <li>There are no sexes or genes, and disease appears only as an epidemic.</li>
           <li>Rain falls evenly, and rivers do not exist.</li>
-          <li>Wolves are few, so chance alone can end them, above all on small maps.</li>
         </ul>
         {modelVersion && <p className="hint">Model version {modelVersion}</p>}
       </section>

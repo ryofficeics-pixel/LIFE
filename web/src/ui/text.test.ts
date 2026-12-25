@@ -26,6 +26,15 @@ test('every event reads as a sentence', () => {
       'You set temperature to −2 °C and rain to 50%.',
     ],
   ];
+  cases.push(
+    [{ type: 'disaster', disaster: 'hardWinter' }, 'Hard winter struck.'],
+    [{ type: 'disasterOver', disaster: 'wildfire' }, 'Wildfire ended.'],
+    [{ type: 'arrived', species: 'otter' }, 'Otters arrived from outside the island.'],
+    [{ type: 'advanced', stage: 'portTown' }, 'A settlement grew into a port town.'],
+    [{ type: 'intervention', command: { type: 'disaster', kind: 'spill', cell: 1 } }, 'You set off a spill.'],
+    [{ type: 'intervention', command: { type: 'settle', cell: 1 } }, 'You founded a camp.'],
+    [{ type: 'extinction', species: 'herring' }, 'The last herring died.'],
+  );
   for (const [event, text] of cases) expect(describeEvent(event)).toBe(text);
   expect(eventGroup(cases[2]![0])).toBe('swings');
 });

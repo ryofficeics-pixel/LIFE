@@ -6,9 +6,8 @@ fn config(seed: &str, rabbits: u32, deer: u32, wolves: u32) -> Config {
     Config {
         seed: seed.into(),
         size: 32,
-        rabbits,
-        deer,
-        wolves,
+        animals: vec![rabbits, deer, wolves],
+        disaster_rate: 0.0,
         ..Config::default()
     }
 }
@@ -90,7 +89,8 @@ fn energy_is_only_moved_or_lost() {
         let stats = engine.today();
         let flow = &stats.energy;
         assert!(flow.grazed >= 0.0 && flow.hunted >= 0.0 && flow.spent >= 0.0);
-        let expected = before + flow.grazed + flow.hunted - flow.spent - flow.lost_at_death;
+        let gained = flow.grazed + flow.hunted + flow.foraged + flow.arrived;
+        let expected = before + gained - flow.spent - flow.lost_at_death;
         assert!((total(&engine) - expected).abs() < 1e-6, "day {day}");
         let meat = engine.params().edible_share * engine.params().meat_energy;
         let prey_energy = [0, 1]
@@ -118,7 +118,7 @@ fn counts_change_only_by_births_and_deaths() {
             let died: i64 = engine.today().deaths[i].iter().map(|&d| i64::from(d)).sum();
             assert_eq!(
                 count(&engine, species) as i64,
-                before[i] + born - died,
+                before[i] + born + i64::from(engine.today().arrived[i]) - died,
                 "day {day}"
             );
         }
@@ -129,7 +129,7 @@ fn counts_change_only_by_births_and_deaths() {
 fn nobody_leaves_land_or_outruns_their_speed() {
     let mut engine = Engine::new(config("meadow", 150, 30, 6)).unwrap();
     let grid = Grid::new(32);
-    let speeds = engine.params().animals.clone().map(|p| p.speed);
+    let speeds: Vec<u32> = engine.params().animals.iter().map(|p| p.speed).collect();
     let speed = |a: &Animal| speeds[a.species as usize];
     for _ in 0..200 {
         let before: HashMap<u32, u32> = engine.animals().iter().map(|a| (a.id, a.cell)).collect();
@@ -206,7 +206,10 @@ fn a_wolf_can_catch_several_rabbits_a_day_but_not_more_than_its_attempts() {
         trial.step();
         most = most.max(trial.today().deaths[0][1]);
     }
-    assert!(most > 1 && most <= engine.params().attacks, "{most}");
+    assert!(
+        most > 1 && most <= engine.params().animals[Species::Wolf as usize].attacks,
+        "{most}"
+    );
 }
 
 #[test]
@@ -282,7 +285,11 @@ fn births(species: Species, energy: f64, count: u32) -> u32 {
 #[test]
 fn crowded_animals_do_not_breed() {
     // Five above the limit, so that a death earlier the same day cannot make room.
-    for (species, p) in Species::ALL.into_iter().zip(Params::default().animals) {
+    for (species, p) in Species::ALL
+        .into_iter()
+        .zip(Params::default().animals)
+        .take(3)
+    {
         let limit = p.crowd.1;
         assert!(
             births(species, p.energy_max * 0.99, limit) > 0,
@@ -300,7 +307,8 @@ fn crowded_animals_do_not_breed() {
 fn deer_and_rabbits_do_better_without_wolves() {
     let mean = |wolves| {
         let mut engine = Engine::new(Config {
-            wolves,
+            animals: vec![4000, 300, wolves],
+            disaster_rate: 0.0,
             ..Config::default()
         })
         .unwrap();

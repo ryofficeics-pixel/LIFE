@@ -14,7 +14,11 @@ const SIZES = [
   { value: 192, label: 'Medium, 192' },
   { value: 288, label: 'Large, 288' },
 ];
-const COUNT_KEYS = ['rabbits', 'deer', 'wolves'] as const;
+const HAZARDS = [
+  { value: 0, label: 'Only yours' },
+  { value: 1, label: 'Normal' },
+  { value: 2, label: 'Frequent' },
+];
 
 export function NewWorld({ onClose, onCreated }: { onClose: () => void; onCreated: () => void }) {
   const [name, setName] = useState('Island');
@@ -75,16 +79,15 @@ export function NewWorld({ onClose, onCreated }: { onClose: () => void; onCreate
           options={SIZES}
           value={config.size}
           onChange={(size) => {
-            const { rabbits, deer, wolves } = sized(size);
-            change({ size, rabbits, deer, wolves });
+            change({ size, animals: sized(size).animals });
           }}
         />
         <fieldset className="numbers">
           <legend>Animals at the start</legend>
-          {COUNT_KEYS.map((key, i) => (
-            <label key={key}>
+          {SPECIES.map((species, i) => (
+            <label key={species}>
               <span>
-                <SpeciesMark species={SPECIES[i]!} /> {PLURAL[SPECIES[i]!]}
+                <SpeciesMark species={species} /> {PLURAL[species]}
               </span>
               <input
                 type="number"
@@ -92,12 +95,21 @@ export function NewWorld({ onClose, onCreated }: { onClose: () => void; onCreate
                 required
                 min={0}
                 max={15000}
-                value={Number.isNaN(config[key]) ? '' : config[key]}
-                onChange={(event) => change({ [key]: event.target.valueAsNumber })}
+                value={Number.isNaN(config.animals[i]) ? '' : config.animals[i]}
+                onChange={(event) => {
+                  const animals = config.animals.with(i, event.target.valueAsNumber);
+                  change({ animals });
+                }}
               />
             </label>
           ))}
         </fieldset>
+        <Choice
+          legend="Disasters"
+          options={HAZARDS}
+          value={config.disasterRate}
+          onChange={(disasterRate) => change({ disasterRate })}
+        />
         <Slider
           label="Temperature"
           value={config.tempOffset}

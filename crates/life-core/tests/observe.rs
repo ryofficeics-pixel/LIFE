@@ -4,9 +4,8 @@ fn engine(rabbits: u32, deer: u32, wolves: u32) -> Engine {
     Engine::new(Config {
         seed: "meadow".into(),
         size: 32,
-        rabbits,
-        deer,
-        wolves,
+        animals: vec![rabbits, deer, wolves],
+        disaster_rate: 0.0,
         ..Config::default()
     })
     .unwrap()
@@ -37,8 +36,8 @@ fn one_row_per_day_starting_at_zero() {
         rows.iter().map(|r| r.day).collect::<Vec<_>>(),
         (0..=30).collect::<Vec<_>>()
     );
-    assert_eq!(rows[0].counts, [100, 20, 4]);
-    assert_eq!(rows[0].births, [0; 3]);
+    assert_eq!(rows[0].counts[..3], [100, 20, 4]);
+    assert!(rows[0].births.iter().all(|&b| b == 0));
     assert!(engine.drain_metrics().is_empty());
 }
 
@@ -53,7 +52,11 @@ fn rows_match_the_world() {
     let mass =
         f64::from(counts[0]) * 2.0 + f64::from(counts[1]) * 80.0 + f64::from(counts[2]) * 40.0;
     assert!((row.animal_biomass - mass).abs() < 1e-9);
-    let grass: f64 = engine.world().grass.iter().map(|&g| f64::from(g)).sum();
+    let land = engine.world().terrain.iter().zip(&engine.world().grass);
+    let grass: f64 = land
+        .filter(|(t, _)| t.passable())
+        .map(|(_, &g)| f64::from(g))
+        .sum();
     assert!((row.grass - grass).abs() < 1e-6);
     assert_eq!(row.deaths, engine.today().deaths);
 }

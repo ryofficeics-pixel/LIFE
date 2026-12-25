@@ -1,18 +1,20 @@
+import { causes, wide } from '../sim/testing';
 import { expect, test } from 'vitest';
 import { appendEvents, appendMetrics, type HistoryRow } from './history';
 import type { MetricRow } from './protocol';
 
 const row = (day: number): MetricRow => ({
   day,
-  counts: [day, 1, 1],
-  births: [2, 1, 0],
-  deaths: [[1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 0, 1]],
+  counts: wide(day, 1, 1),
+  births: wide(2, 1, 0),
+  deaths: causes([[1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 0, 1]]),
   grass: day,
   animalBiomass: 1,
   groups: 4,
   shannon: 1,
   soilWater: 50,
   temperature: 10,
+  people: 0,
   rain: 3,
 });
 const days = (from: number, to: number) =>
@@ -33,8 +35,8 @@ test('the last 720 days stay daily and older ones merge into 30-day rows', () =>
 
 test('merging keeps every birth, death and mm of rain', () => {
   const rows = appendMetrics([], days(0, 2000));
-  expect(sum(rows, (r) => r.births[0])).toBe(2 * 2001);
-  expect(sum(rows, (r) => r.deaths[1][1]!)).toBe(2001);
+  expect(sum(rows, (r) => r.births[0]!)).toBe(2 * 2001);
+  expect(sum(rows, (r) => r.deaths[1]![1]!)).toBe(2001);
   expect(sum(rows, (r) => r.rain)).toBe(3 * 2001);
 });
 

@@ -10,9 +10,8 @@ fn engine(size: u16, seed: &str, rain_mult: f64) -> Engine {
     Engine::new(Config {
         seed: seed.into(),
         size,
-        rabbits: 0,
-        deer: 0,
-        wolves: 0,
+        animals: vec![0, 0, 0],
+        disaster_rate: 0.0,
         rain_mult,
         ..Config::default()
     })
@@ -65,7 +64,8 @@ fn every_seed_gives_an_island_with_every_biome() {
             };
             let land = share(&|t| t.passable());
             assert!((0.5..=0.75).contains(&land), "{size}/{seed}: land {land}");
-            for kind in Terrain::ALL {
+            // The first eight are natural; the rest are built by people.
+            for kind in Terrain::ALL.into_iter().take(8) {
                 assert!(share(&|t| t == kind) > 0.0, "{size}/{seed}: {kind:?}");
             }
             assert!(share(&|t| t == Terrain::Sea) > 0.15, "{size}/{seed}: sea");
@@ -132,9 +132,8 @@ fn biomes_limit_grass() {
     assert!(mean(Terrain::Grassland) > 1.5 * mean(Terrain::Forest));
     assert!(mean(Terrain::Forest) > mean(Terrain::Beach));
     assert!(mean(Terrain::Beach) > 0.0);
-    for barren in [Terrain::Sea, Terrain::Lake, Terrain::Mountain] {
-        assert_eq!(mean(barren), 0.0);
-    }
+    assert!(mean(Terrain::Sea) > 0.0 && mean(Terrain::Lake) > mean(Terrain::Sea));
+    assert_eq!(mean(Terrain::Mountain), 0.0);
 }
 
 #[test]
@@ -224,7 +223,9 @@ fn grass_respects_zero_and_tiny_capacity() {
 #[test]
 fn a_world_without_rain_loses_its_grass() {
     let mut world = engine(32, "meadow", 0.0);
-    let inland: Vec<usize> = (0..32 * 32).filter(|&c| !world.world().moist[c]).collect();
+    let inland: Vec<usize> = (0..32 * 32)
+        .filter(|&c| !world.world().moist[c] && world.world().terrain[c].passable())
+        .collect();
     let biomass = |e: &Engine| {
         inland
             .iter()
@@ -256,6 +257,6 @@ fn a_default_world_keeps_its_grass() {
     assert!(after_winter > 0.2 * start, "{start} -> {after_winter}");
     assert!(midsummer > 1.8 * start, "{start} -> {midsummer}");
     for (cell, &g) in world.world().grass.iter().enumerate() {
-        assert!(world.world().terrain[cell].passable() || g == 0.0);
+        assert!(world.world().terrain[cell] != Terrain::Mountain || g == 0.0);
     }
 }

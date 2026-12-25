@@ -7,9 +7,7 @@ use std::time::{Duration, Instant};
 fn main() {
     for total in [500, 2_000, 10_000] {
         let config = Config {
-            rabbits: total * 9 / 10,
-            deer: total * 9 / 100,
-            wolves: total / 100,
+            animals: vec![total * 9 / 10, total * 9 / 100, total / 100],
             ..Config::default()
         };
         let mut spent = Duration::ZERO;

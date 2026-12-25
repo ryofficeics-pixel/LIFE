@@ -1,3 +1,4 @@
+import { causes, wide } from '../sim/testing';
 import { expect, test } from 'vitest';
 import type { HistoryRow } from '../sim/history';
 import type { EventRow } from '../sim/protocol';
@@ -7,15 +8,16 @@ import { exportFile, fileName, MAX_FILE_BYTES, readFile } from './file';
 const row: HistoryRow = {
   day: 1,
   span: 1,
-  counts: [1, 2, 3],
-  births: [0, 0, 0],
-  deaths: [[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]],
+  counts: wide(1, 2, 3),
+  births: wide(0, 0, 0),
+  deaths: causes([[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]]),
   grass: 1,
   animalBiomass: 1,
   groups: 4,
   shannon: 1,
   soilWater: 1,
   temperature: 1,
+  people: 0,
   rain: 0,
 };
 const event: EventRow = { day: 1, event: { type: 'season', season: 'spring' } };
@@ -40,7 +42,7 @@ test('T15: damaged and foreign files are rejected with a reason', async () => {
   await expect(readFile(blob(text.slice(0, -20)))).rejects.toThrow('not a complete JSON file');
   await expect(readFile(blob('null'))).rejects.toThrow('not a LIFE world');
   await expect(readFile(await file({ format: 'other' }))).rejects.toThrow('not a LIFE world');
-  await expect(readFile(await file({ schemaVersion: 2 }))).rejects.toThrow('newer version');
+  await expect(readFile(await file({ schemaVersion: 3 }))).rejects.toThrow('newer version');
   await expect(readFile(await file({ state: '{"day":2}' }))).rejects.toThrow('damaged');
   await expect(readFile(await file({ name: 5 }))).rejects.toThrow('damaged');
   await expect(readFile(await file({ metrics: undefined }))).rejects.toThrow('damaged');
@@ -56,6 +58,7 @@ test('T15: rows of the wrong shape are rejected even with a valid checksum', asy
     { metrics: [{ ...row, counts: [1, 2] }] },
     { metrics: [{ ...row, grass: null }] },
     { metrics: [{ ...row, deaths: [[0], [0], [0]] }] },
+    { metrics: [{ ...row, people: null }] },
     { metrics: [{ ...row, span: '1' }] },
     { metrics: [null] },
     { events: [{ day: 1, event: { type: 'unknown' } }] },
@@ -66,6 +69,19 @@ test('T15: rows of the wrong shape are rejected even with a valid checksum', asy
   for (const change of bad) {
     await expect(readFile(await edited(change)), JSON.stringify(change)).rejects.toThrow('damaged');
   }
+});
+
+test('a file from before the new species is refused as older', async () => {
+  await expect(readFile(await file({ schemaVersion: 1 }))).rejects.toThrow('older version');
+});
+
+test('disaster and settlement records survive a round trip', async () => {
+  const events: EventRow[] = [
+    { day: 1, event: { type: 'disaster', disaster: 'wildfire' } },
+    { day: 2, event: { type: 'advanced', stage: 'portTown' } },
+    { day: 3, event: { type: 'intervention', command: { type: 'settle', cell: 4 } } },
+  ];
+  await expect(readFile(await edited({ events }))).resolves.toBeTruthy();
 });
 
 test('file names keep letters of any language and drop what file systems refuse', () => {

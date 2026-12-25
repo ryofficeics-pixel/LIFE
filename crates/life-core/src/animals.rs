@@ -1,20 +1,9 @@
 use crate::climate::{Season, at_elevation};
 use crate::config::MAX_ANIMALS;
-use crate::{Grid, Params, Rng, World};
+use crate::grass::temperature_factor;
+use crate::species::COUNT;
+use crate::{AnimalParams, Grid, Params, Rng, Species, World};
 use serde::{Deserialize, Serialize};
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-#[repr(u8)]
-pub enum Species {
-    Rabbit = 0,
-    Deer = 1,
-    Wolf = 2,
-}
-
-impl Species {
-    pub const ALL: [Self; 3] = [Self::Rabbit, Self::Deer, Self::Wolf];
-}
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -38,6 +27,8 @@ pub enum Cause {
     Predation = 1,
     OldAge = 2,
     Background = 3,
+    Disaster = 4,
+    Human = 5,
 }
 
 /// MJ moved during one day.
@@ -45,14 +36,20 @@ pub enum Cause {
 pub struct EnergyFlow {
     pub grazed: f64,
     pub hunted: f64,
+    /// Insects and carrion.
+    pub foraged: f64,
+    /// Carried in by newcomers.
+    pub arrived: f64,
     pub spent: f64,
     pub lost_at_death: f64,
 }
 
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct DayStats {
-    pub births: [u32; 3],
-    pub deaths: [[u32; 4]; 3],
+    pub births: [u32; COUNT],
+    pub arrived: [u32; COUNT],
+    /// By species, then in the order of `Cause`.
+    pub deaths: [[u32; 6]; COUNT],
     pub energy: EnergyFlow,
 }
 
@@ -63,26 +60,26 @@ pub fn basal_rate(mass: f64) -> f64 {
 
 const NONE: u32 = u32::MAX;
 
-/// Which living prey stands where, as linked lists threaded through the animal indices.
-struct Prey {
+/// Which awake animal stands where, as linked lists threaded through the animal indices.
+struct Index {
     first: Vec<u32>,
     next: Vec<u32>,
     prev: Vec<u32>,
 }
 
-impl Prey {
-    fn new(cells: usize, animals: &[Animal]) -> Self {
-        let mut prey = Self {
+impl Index {
+    fn new(cells: usize, animals: &[Animal], awake: &[bool; COUNT]) -> Self {
+        let mut index = Self {
             first: vec![NONE; cells],
             next: vec![NONE; animals.len()],
             prev: vec![NONE; animals.len()],
         };
         for (i, animal) in animals.iter().enumerate() {
-            if animal.species != Species::Wolf {
-                prey.insert(i, animal.cell as usize);
+            if awake[animal.species as usize] {
+                index.insert(i, animal.cell as usize);
             }
         }
-        prey
+        index
     }
 
     fn insert(&mut self, i: usize, cell: usize) {
@@ -144,6 +141,7 @@ impl Paths {
         grid: Grid,
         start: usize,
         reach: u32,
+        habitat: &AnimalParams,
         mut visit: impl FnMut(usize) -> bool,
     ) {
         self.stamp += 1;
@@ -160,7 +158,7 @@ impl Paths {
                 continue;
             }
             for n in grid.neighbours(cell as usize) {
-                if self.seen[n] != self.stamp && world.terrain[n].passable() {
+                if self.seen[n] != self.stamp && habitat.lives_on(world.terrain[n]) {
                     self.seen[n] = self.stamp;
                     self.from[n] = cell;
                     self.queue.push((n as u32, steps + 1));
@@ -194,11 +192,21 @@ pub struct Day<'a> {
     pub next_id: &'a mut u32,
 }
 
+/// Asleep or gone this season, so it neither acts nor can be hunted.
+pub fn dormant(p: &AnimalParams, season: Season) -> bool {
+    (p.hibernates && season == Season::Winter)
+        || (p.leaves && matches!(season, Season::Autumn | Season::Winter))
+}
+
 struct Run<'a> {
     env: Day<'a>,
-    prey: Prey,
+    season: Season,
+    index: Index,
     paths: Paths,
-    wolves: Vec<usize>,
+    /// Animal indices by species, for the few that are looked up by distance.
+    herds: Vec<Vec<usize>>,
+    /// The species that hunt each species.
+    hunters: Vec<Vec<usize>>,
     dead: Vec<bool>,
     newborns: Vec<Animal>,
     stats: DayStats,
@@ -210,12 +218,28 @@ pub fn live(env: Day) -> DayStats {
     for i in (1..order.len()).rev() {
         order.swap(i, env.rng.below(i as u32 + 1) as usize);
     }
+    let season = Season::of(env.day);
+    let table = &env.params.animals;
+    let awake: [bool; COUNT] = core::array::from_fn(|s| !dormant(&table[s], season));
+    let mut herds = vec![Vec::new(); COUNT];
+    for (i, a) in env.animals.iter().enumerate() {
+        if awake[a.species as usize] {
+            herds[a.species as usize].push(i);
+        }
+    }
+    let hunters = (0..COUNT)
+        .map(|prey| {
+            (0..COUNT)
+                .filter(|&h| table[h].prey & (1 << prey) != 0)
+                .collect()
+        })
+        .collect();
     let mut run = Run {
-        prey: Prey::new(env.grid.cells(), env.animals),
+        season,
+        index: Index::new(env.grid.cells(), env.animals, &awake),
         paths: Paths::new(env.grid.cells()),
-        wolves: (0..env.animals.len())
-            .filter(|&i| env.animals[i].species == Species::Wolf)
-            .collect(),
+        herds,
+        hunters,
         dead: vec![false; env.animals.len()],
         newborns: Vec::new(),
         stats: DayStats::default(),
@@ -239,39 +263,58 @@ pub fn live(env: Day) -> DayStats {
     stats
 }
 
-impl Run<'_> {
+impl DayStats {
+    /// Adds the deaths that happened outside the animals' own day.
+    pub(crate) fn absorb(&mut self, other: &DayStats) {
+        for (mine, theirs) in self.deaths.iter_mut().zip(&other.deaths) {
+            for (a, b) in mine.iter_mut().zip(theirs) {
+                *a += b;
+            }
+        }
+        self.energy.lost_at_death += other.energy.lost_at_death;
+    }
+}
+
+impl<'a> Run<'a> {
+    fn traits(&self, i: usize) -> &'a AnimalParams {
+        &self.env.params.animals[self.env.animals[i].species as usize]
+    }
+
     fn act(&mut self, i: usize) {
         let animal = &mut self.env.animals[i];
         animal.age += 1;
         animal.cooldown = animal.cooldown.saturating_sub(1);
-        let species = animal.species;
         let params = self.env.params;
-        let p = &params.animals[species as usize];
-        let elevation = f64::from(self.env.world.elevation[animal.cell as usize]);
+        let p = self.traits(i);
+        let rate = basal_rate(p.mass) * p.metabolism;
+        if dormant(p, self.season) {
+            if p.hibernates {
+                self.spend(i, 0.2 * rate);
+            }
+            self.age_and_chance(i, p);
+            return;
+        }
+        let elevation = f64::from(self.env.world.elevation[self.cell(i)]);
         let t = at_elevation(self.env.air, elevation, params);
         let cold = 1.0 + params.cold_cost * (-t).max(0.0);
-        let rate = basal_rate(p.mass);
         self.spend(i, params.activity * rate * cold);
 
         let hungry = self.env.animals[i].energy < params.hunger * p.energy_max;
-        let steps = match species {
-            Species::Wolf if hungry => self.hunt(i),
-            Species::Wolf => self.wander(i),
-            _ => {
-                let steps = match self.nearest_wolf(i) {
-                    Some(wolf) => self.flee(i, wolf),
-                    None if hungry => self.seek_grass(i),
-                    None => self.wander(i),
-                };
-                if hungry {
-                    self.graze(i);
-                }
-                steps
-            }
+        let steps = match self.nearest_threat(i) {
+            Some(threat) => self.flee(i, threat),
+            None if hungry => self.forage(i),
+            None if p.ambush => 0,
+            None => self.wander(i),
         };
+        if hungry {
+            self.feed(i, t);
+        }
         self.spend(i, params.move_cost * rate * f64::from(steps));
         self.reproduce(i);
+        self.age_and_chance(i, p);
+    }
 
+    fn age_and_chance(&mut self, i: usize, p: &AnimalParams) {
         let animal = &self.env.animals[i];
         if animal.energy <= 0.0 {
             self.die(i, Cause::Starvation);
@@ -292,36 +335,40 @@ impl Run<'_> {
     }
 
     fn move_to(&mut self, i: usize, cell: usize) {
-        if self.env.animals[i].species != Species::Wolf {
-            self.prey.remove(i, self.cell(i));
-            self.prey.insert(i, cell);
-        }
+        self.index.remove(i, self.cell(i));
+        self.index.insert(i, cell);
         self.env.animals[i].cell = cell as u32;
     }
 
-    fn nearest_wolf(&self, i: usize) -> Option<usize> {
-        let sight = self.env.params.animals[self.env.animals[i].species as usize].sight;
+    fn open(&self, p: &AnimalParams, cell: usize) -> bool {
+        p.lives_on(self.env.world.terrain[cell])
+    }
+
+    fn nearest_threat(&self, i: usize) -> Option<usize> {
+        let sight = self.traits(i).sight;
         let here = self.cell(i);
-        self.wolves
+        self.hunters[self.env.animals[i].species as usize]
             .iter()
-            .filter(|&&w| !self.dead[w])
-            .map(|&w| (self.env.grid.distance(here, self.cell(w)), self.cell(w)))
+            .flat_map(|&s| &self.herds[s])
+            .filter(|&&h| h != i && !self.dead[h])
+            .map(|&h| (self.env.grid.distance(here, self.cell(h)), self.cell(h)))
             .filter(|&(distance, _)| distance <= sight)
             .min()
             .map(|(_, cell)| cell)
     }
 
-    fn flee(&mut self, i: usize, wolf: usize) -> u32 {
+    fn flee(&mut self, i: usize, threat: usize) -> u32 {
         let grid = self.env.grid;
+        let p = self.traits(i);
         let mut cell = self.cell(i);
         let mut steps = 0;
-        while steps < self.env.params.animals[self.env.animals[i].species as usize].speed {
+        while steps < p.speed {
             let farther = grid
                 .neighbours(cell)
-                .filter(|&n| self.env.world.terrain[n].passable())
-                .map(|n| (grid.distance(n, wolf), n))
+                .filter(|&n| self.open(p, n))
+                .map(|n| (grid.distance(n, threat), n))
                 .max()
-                .filter(|&(distance, _)| distance > grid.distance(cell, wolf));
+                .filter(|&(distance, _)| distance > grid.distance(cell, threat));
             let Some((_, next)) = farther else { break };
             cell = next;
             steps += 1;
@@ -330,28 +377,45 @@ impl Run<'_> {
         steps
     }
 
+    /// A step at random. Social animals step toward the nearest of their kind half the time.
     fn wander(&mut self, i: usize) -> u32 {
+        let p = self.traits(i);
         let direction = self.env.rng.below(7) as usize;
-        let target = self
-            .env
-            .grid
-            .neighbour(self.cell(i), direction)
-            .filter(|&n| self.env.world.terrain[n].passable());
-        target.map_or(0, |cell| {
+        let mut target = self.env.grid.neighbour(self.cell(i), direction);
+        if p.social && self.env.rng.chance(0.5) {
+            target = self.toward_kin(i, p).or(target);
+        }
+        target.filter(|&n| self.open(p, n)).map_or(0, |cell| {
             self.move_to(i, cell);
             1
         })
     }
 
+    fn toward_kin(&mut self, i: usize, p: &AnimalParams) -> Option<usize> {
+        let species = self.env.animals[i].species;
+        let start = self.cell(i);
+        let (index, animals) = (&self.index, &*self.env.animals);
+        let mut found = None;
+        let reach = p.sight.min(5);
+        self.paths
+            .search(self.env.world, self.env.grid, start, reach, p, |cell| {
+                let kin = |a: usize| a != i && animals[a].species == species;
+                if cell != start && index.at(cell).any(kin) {
+                    found = Some(cell);
+                }
+                found.is_some()
+            });
+        found.map(|cell| self.paths.walk(start, cell, 1).0)
+    }
+
     /// A hungry animal with no food in sight walks a straight line as far as it can.
     fn roam(&mut self, i: usize) -> u32 {
-        let speed = self.env.params.animals[self.env.animals[i].species as usize].speed;
+        let p = self.traits(i);
         let direction = self.env.rng.below(6) as usize;
-        let start = self.cell(i);
-        let (mut cell, mut steps) = (start, 0);
-        while steps < speed {
+        let (mut cell, mut steps) = (self.cell(i), 0);
+        while steps < p.speed {
             let ahead = self.env.grid.neighbour(cell, direction);
-            let Some(next) = ahead.filter(|&n| self.env.world.terrain[n].passable()) else {
+            let Some(next) = ahead.filter(|&n| self.open(p, n)) else {
                 break;
             };
             cell = next;
@@ -361,55 +425,105 @@ impl Run<'_> {
         steps
     }
 
-    fn seek_grass(&mut self, i: usize) -> u32 {
+    /// Goes where the food is: prey first, then carrion, then plants.
+    fn forage(&mut self, i: usize) -> u32 {
+        let p = self.traits(i);
+        if p.prey != 0
+            && let Some(steps) = self.hunt(i)
+        {
+            return steps;
+        }
+        if p.scavenges
+            && let Some(steps) = self.seek(i, |world, cell| f64::from(world.carrion[cell]), 1.0)
+        {
+            return steps;
+        }
         let params = self.env.params;
-        let p = &params.animals[self.env.animals[i].species as usize];
+        if p.intake > 0.0 {
+            let plants =
+                |world: &World, cell: usize| params.ration(p, f64::from(world.grass[cell]));
+            let enough = params.content * p.intake;
+            return self.seek(i, plants, enough).unwrap_or_else(|| self.roam(i));
+        }
+        if p.insects > 0.0 {
+            let insects = |world: &World, cell: usize| f64::from(world.grass[cell]);
+            return self.seek(i, insects, 5.0).unwrap_or_else(|| self.roam(i));
+        }
+        self.roam(i)
+    }
+
+    /// Walks toward the first cell worth `enough`, else the best in sight.
+    fn seek(&mut self, i: usize, worth: impl Fn(&World, usize) -> f64, enough: f64) -> Option<u32> {
+        let p = self.traits(i);
         let start = self.cell(i);
         let world = &*self.env.world;
         let (mut best, mut target) = (0.0, start);
         self.paths
-            .search(world, self.env.grid, start, p.sight, |cell| {
-                let ration = params.ration(p, f64::from(world.grass[cell]));
-                if ration > best {
-                    (best, target) = (ration, cell);
+            .search(world, self.env.grid, start, p.sight, p, |cell| {
+                let value = worth(world, cell);
+                if value > best {
+                    (best, target) = (value, cell);
                 }
-                best >= params.content * p.intake
+                best >= enough
             });
         if best <= 0.0 {
-            return self.roam(i);
+            return None;
         }
         let (cell, steps) = self.paths.walk(start, target, p.speed);
         self.move_to(i, cell);
-        steps
+        Some(steps)
     }
 
-    fn graze(&mut self, i: usize) {
+    /// Eats whatever this species can take from the cell it stands on.
+    fn feed(&mut self, i: usize, temperature: f64) {
         let params = self.env.params;
-        let p = &params.animals[self.env.animals[i].species as usize];
+        let p = self.traits(i);
         let cell = self.cell(i);
-        let room = (p.energy_max - self.env.animals[i].energy) / params.grass_energy;
-        let ration = params
-            .ration(p, f64::from(self.env.world.grass[cell]))
-            .min(room);
-        self.env.world.grass[cell] -= ration as f32;
-        self.env.animals[i].energy += ration * params.grass_energy;
-        self.stats.energy.grazed += ration * params.grass_energy;
+        let animal = &mut self.env.animals[i];
+        if p.intake > 0.0 {
+            let room = (p.energy_max - animal.energy) / params.grass_energy;
+            let ration = params
+                .ration(p, f64::from(self.env.world.grass[cell]))
+                .min(room);
+            self.env.world.grass[cell] -= ration as f32;
+            animal.energy += ration * params.grass_energy;
+            self.stats.energy.grazed += ration * params.grass_energy;
+        }
+        // Insects live on the plants and are gone in the cold.
+        let abundance = (f64::from(self.env.world.grass[cell]) / 5.0).min(1.0);
+        // Small life is scarcer in the cold but never gone.
+        let insects = p.insects * abundance * (0.4 + 0.6 * temperature_factor(temperature));
+        let carrion = if p.scavenges {
+            f64::from(self.env.world.carrion[cell])
+        } else {
+            0.0
+        };
+        let room = (p.energy_max - animal.energy).max(0.0);
+        let from_carrion = carrion.min(room);
+        let from_insects = insects.min(room - from_carrion);
+        self.env.world.carrion[cell] -= from_carrion as f32;
+        animal.energy += from_carrion + from_insects;
+        self.stats.energy.foraged += from_carrion + from_insects;
     }
 
-    /// Goes from prey to prey until the wolf is fed, out of attempts or out of range for the day.
-    fn hunt(&mut self, i: usize) -> u32 {
+    /// Goes from prey to prey until fed, out of attempts or out of range for the day.
+    /// Returns nothing when there was no prey in sight.
+    fn hunt(&mut self, i: usize) -> Option<u32> {
         let params = self.env.params;
-        let p = &params.animals[Species::Wolf as usize];
+        let p = self.traits(i);
         let mut walked = 0;
-        for _ in 0..params.attacks {
+        for attempt in 0..p.attacks {
             if self.env.animals[i].energy >= params.hunger * p.energy_max {
                 break;
             }
             let start = self.cell(i);
-            let Some(target) = self.find_prey(start, p.sight) else {
+            let Some((stand, target)) = self.find_prey(start, p) else {
+                if attempt == 0 {
+                    return None;
+                }
                 break;
             };
-            let (cell, steps) = self.paths.walk(start, target, p.speed - walked);
+            let (cell, steps) = self.paths.walk(start, stand, p.speed - walked);
             self.move_to(i, cell);
             walked += steps;
             if self.env.grid.distance(cell, target) > 1 {
@@ -417,55 +531,94 @@ impl Run<'_> {
             }
             self.attack(i, target);
         }
-        if walked == 0 { self.roam(i) } else { walked }
+        Some(walked)
     }
 
-    /// The nearest cell with prey within `reach` steps.
-    fn find_prey(&mut self, start: usize, reach: u32) -> Option<usize> {
-        let prey = &self.prey;
+    /// The nearest prey, and a cell of the hunter's habitat from which to reach it.
+    fn find_prey(&mut self, start: usize, p: &AnimalParams) -> Option<(usize, usize)> {
+        let (index, animals) = (&self.index, &*self.env.animals);
+        let (world, grid) = (&*self.env.world, self.env.grid);
+        let prey_at = |cell: usize| {
+            index
+                .at(cell)
+                .any(|a| p.prey & (1 << animals[a].species as u32) != 0)
+        };
         let mut found = None;
-        self.paths
-            .search(self.env.world, self.env.grid, start, reach, |cell| {
-                found = prey.at(cell).next().map(|_| cell);
-                found.is_some()
-            });
+        self.paths.search(world, grid, start, p.sight, p, |cell| {
+            found = if prey_at(cell) {
+                Some((cell, cell))
+            } else {
+                // A heron on the bank reaches into the water.
+                grid.neighbours(cell)
+                    .find(|&n| !p.lives_on(world.terrain[n]) && prey_at(n))
+                    .map(|n| (cell, n))
+            };
+            found.is_some()
+        });
         found
     }
 
-    fn attack(&mut self, wolf: usize, cell: usize) {
+    fn attack(&mut self, hunter: usize, cell: usize) {
         let params = self.env.params;
-        let herd = self.prey.at(cell).count() as u32;
+        let h = self.traits(hunter);
+        let hunted =
+            |a: &usize| *a != hunter && h.prey & (1 << self.env.animals[*a].species as u32) != 0;
+        let herd = self.index.at(cell).filter(hunted).count() as u32;
+        if herd == 0 {
+            return;
+        }
         let pick = self.env.rng.below(herd) as usize;
-        let Some(victim) = self.prey.at(cell).nth(pick) else {
+        let Some(victim) = self.index.at(cell).filter(hunted).nth(pick) else {
             return;
         };
         let target = &self.env.animals[victim];
         let p = &params.animals[target.species as usize];
         let world = &*self.env.world;
-        let mut cover = params.biomes[world.terrain[cell] as usize].cover;
+        let mut chance = params.biomes[world.terrain[cell] as usize].cover;
         if target.species == Species::Rabbit && f64::from(world.grass[cell]) > params.cover_grass {
-            cover *= params.cover_factor;
+            chance *= params.cover_factor;
         }
+        // Many eyes and bodies: a herd or shoal is harder to take from.
+        if p.social {
+            chance /= 1.0 + 0.03 * f64::from(herd - 1);
+        }
+        // A pack does better than one hunter.
+        if h.social {
+            let species = self.env.animals[hunter].species as usize;
+            let here = self.cell(hunter);
+            let mates = self.herds[species]
+                .iter()
+                .filter(|&&m| m != hunter && !self.dead[m])
+                .filter(|&&m| self.env.grid.distance(here, self.cell(m)) <= 3)
+                .take(5)
+                .count();
+            chance *= 1.0 + 0.1 * mates as f64;
+        }
+        // Hunters learn to look for what is common and pass over what is rare.
+        let alive = self.herds[target.species as usize].len() as f64;
+        let scarce = params.scarce_prey * self.env.grid.cells() as f64;
+        chance *= alive * alive / (alive * alive + scarce * scarce);
         let weakness = 1.5 - target.energy / p.energy_max;
-        if !self.env.rng.chance(p.catch_chance * weakness * cover) {
+        if !self.env.rng.chance(p.catch_chance * weakness * chance) {
             return;
         }
+        let carcass = params.edible_share * p.mass * params.meat_energy;
         self.die(victim, Cause::Predation);
-        let hunter = &mut self.env.animals[wolf];
-        let room = params.animals[Species::Wolf as usize].energy_max - hunter.energy;
-        let meal = (params.edible_share * p.mass * params.meat_energy).min(room);
-        hunter.energy += meal;
+        let eater = &mut self.env.animals[hunter];
+        let meal = carcass.min(h.energy_max - eater.energy);
+        eater.energy += meal;
         self.stats.energy.hunted += meal;
+        self.env.world.carrion[cell] += (carcass - meal) as f32;
     }
 
     fn reproduce(&mut self, i: usize) {
         let params = self.env.params;
         let parent = &self.env.animals[i];
-        let p = &params.animals[parent.species as usize];
+        let p = self.traits(i);
         if parent.age < p.maturity
             || parent.cooldown > 0
             || parent.energy < params.breeding_energy * p.energy_max
-            || Season::of(self.env.day) == Season::Winter
+            || p.breeding & (1 << self.season as u8) == 0
             || !self.env.rng.chance(params.breeding_chance)
         {
             return;
@@ -502,19 +655,21 @@ impl Run<'_> {
 
     fn crowded(&mut self, i: usize) -> bool {
         let species = self.env.animals[i].species;
-        let (reach, limit) = self.env.params.animals[species as usize].crowd;
+        let p = self.traits(i);
+        let (reach, limit) = p.crowd;
         let start = self.cell(i);
         let mut others = 0;
-        if species == Species::Wolf {
-            let near = |&&w: &&usize| {
-                w != i && !self.dead[w] && self.env.grid.distance(start, self.cell(w)) <= reach
+        // Hunters are few and range far; the rest are many and crowd nearby.
+        if p.prey != 0 {
+            let near = |&&m: &&usize| {
+                m != i && !self.dead[m] && self.env.grid.distance(start, self.cell(m)) <= reach
             };
-            others = self.wolves.iter().filter(near).count() as u32;
+            others = self.herds[species as usize].iter().filter(near).count() as u32;
         } else {
-            let (prey, animals) = (&self.prey, &*self.env.animals);
+            let (index, animals) = (&self.index, &*self.env.animals);
             self.paths
-                .search(self.env.world, self.env.grid, start, reach, |cell| {
-                    let kin = prey.at(cell).filter(|&a| a != i);
+                .search(self.env.world, self.env.grid, start, reach, p, |cell| {
+                    let kin = index.at(cell).filter(|&a| a != i);
                     others += kin.filter(|&a| animals[a].species == species).count() as u32;
                     others >= limit
                 });
@@ -524,11 +679,20 @@ impl Run<'_> {
 
     fn die(&mut self, i: usize, cause: Cause) {
         let animal = &self.env.animals[i];
+        let (species, cell, energy) = (animal.species, animal.cell as usize, animal.energy);
         self.dead[i] = true;
-        self.stats.deaths[animal.species as usize][cause as usize] += 1;
-        self.stats.energy.lost_at_death += animal.energy;
-        if animal.species != Species::Wolf {
-            self.prey.remove(i, animal.cell as usize);
+        self.stats.deaths[species as usize][cause as usize] += 1;
+        self.stats.energy.lost_at_death += energy;
+        // A starved body has no meat left, and a kill is shared out at the attack.
+        if cause != Cause::Predation && cause != Cause::Starvation {
+            let params = self.env.params;
+            let mass = params.animals[species as usize].mass;
+            self.env.world.carrion[cell] +=
+                (params.edible_share * mass * params.meat_energy) as f32;
+        }
+        // A sleeper or a traveller was never in the index.
+        if !dormant(&self.env.params.animals[species as usize], self.season) {
+            self.index.remove(i, cell);
         }
     }
 }

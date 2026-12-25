@@ -24,7 +24,14 @@ export const day = async (page: Page) =>
 
 export const living = async (page: Page, species: string) =>
   Number(
-    (await page.getByRole('listitem').filter({ hasText: species }).locator('strong').innerText()).replace(',', ''),
+    (
+      await page
+        .getByRole('list', { name: 'Living animals' })
+        .getByRole('listitem')
+        .filter({ has: page.getByText(species, { exact: true }) })
+        .locator('strong')
+        .innerText()
+    ).replace(',', ''),
   );
 
 /** Runs at full speed until at least `days` have passed, then pauses. */

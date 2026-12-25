@@ -1,3 +1,5 @@
+use crate::Terrain;
+
 /// Every number of the model. Documented in docs/SCIENTIFIC_MODEL.md; change both together.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Params {
@@ -13,7 +15,7 @@ pub struct Params {
     /// How strongly land drops toward the map edge.
     pub island_edge: f64,
     /// Indexed by `Terrain`.
-    pub biomes: [Biome; 8],
+    pub biomes: [Biome; 12],
 
     pub temp_mean: f64,
     pub temp_amplitude: f64,
@@ -50,15 +52,15 @@ pub struct Params {
     pub birth_energy: f64,
     pub parent_reserve: f64,
 
-    /// Hunting attempts per wolf and day.
-    pub attacks: u32,
     pub cover_grass: f64,
     pub cover_factor: f64,
+    /// Living prey per cell at which a hunter's success is halved.
+    pub scarce_prey: f64,
     pub edible_share: f64,
     pub meat_energy: f64,
 
-    /// Rabbit, deer, wolf.
-    pub animals: [AnimalParams; 3],
+    /// In the order of `Species::ALL`.
+    pub animals: Vec<AnimalParams>,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -77,7 +79,7 @@ const fn biome(grass: f64, cover: f64) -> Biome {
 pub struct AnimalParams {
     pub mass: f64,
     pub energy_max: f64,
-    /// Grass per day in kg; wolves hunt instead.
+    /// Plants per day in kg; 0 for pure hunters.
     pub intake: f64,
     /// Grass this species cannot reach, kg per cell.
     pub residual: f64,
@@ -92,6 +94,41 @@ pub struct AnimalParams {
     pub death_rate: f64,
     /// Chance that an attack on this species succeeds before weakness and cover.
     pub catch_chance: f64,
+    /// One bit per terrain it can live on.
+    pub habitat: u16,
+    /// One bit per species it hunts.
+    pub prey: u32,
+    /// Hunting attempts per day.
+    pub attacks: u32,
+    /// Most MJ per day from insects and other small life.
+    pub insects: f64,
+    pub scavenges: bool,
+    /// Cost relative to a mammal of the same mass.
+    pub metabolism: f64,
+    /// Breeding seasons, one bit each from spring.
+    pub breeding: u8,
+    pub hibernates: bool,
+    /// Away from the map in autumn and winter.
+    pub leaves: bool,
+    /// Stays with its own kind.
+    pub social: bool,
+    /// Lies still until hungry.
+    pub ambush: bool,
+}
+
+impl AnimalParams {
+    pub fn lives_on(&self, terrain: Terrain) -> bool {
+        self.habitat & (1 << terrain as u16) != 0
+    }
+
+    pub fn swims(&self) -> bool {
+        self.lives_on(Terrain::Lake) || self.lives_on(Terrain::Sea)
+    }
+
+    /// Birds: the only animals here that travel this far per day and breed by season.
+    pub fn flies(&self) -> bool {
+        self.speed >= 8 && self.mass < 5.0
+    }
 }
 
 impl Default for Params {
@@ -113,6 +150,10 @@ impl Default for Params {
                 biome(0.1, 1.0),
                 biome(0.5, 0.8),
                 biome(0.0, 1.0),
+                biome(1.2, 1.0),
+                biome(0.8, 1.0),
+                biome(1.5, 1.0),
+                biome(0.3, 0.7),
                 biome(0.0, 1.0),
                 biome(0.0, 1.0),
             ],
@@ -145,59 +186,13 @@ impl Default for Params {
             birth_energy: 0.2,
             parent_reserve: 0.3,
 
-            attacks: 4,
             cover_grass: 36.0,
             cover_factor: 0.6,
+            scarce_prey: 0.002,
             edible_share: 0.9,
             meat_energy: 7.0,
 
-            animals: [
-                AnimalParams {
-                    mass: 2.0,
-                    energy_max: 10.0,
-                    intake: 0.2,
-                    residual: 0.5,
-                    speed: 2,
-                    sight: 3,
-                    maturity: 120,
-                    cooldown: 40,
-                    litter: (1, 4),
-                    crowd: (3, 22),
-                    max_age: 1080,
-                    death_rate: 0.004,
-                    catch_chance: 0.6,
-                },
-                AnimalParams {
-                    mass: 80.0,
-                    energy_max: 300.0,
-                    intake: 3.0,
-                    residual: 0.2,
-                    speed: 4,
-                    sight: 5,
-                    maturity: 540,
-                    cooldown: 300,
-                    litter: (1, 1),
-                    crowd: (8, 4),
-                    max_age: 4320,
-                    death_rate: 0.0002,
-                    catch_chance: 0.07,
-                },
-                AnimalParams {
-                    mass: 40.0,
-                    energy_max: 400.0,
-                    intake: 0.0,
-                    residual: 0.0,
-                    speed: 10,
-                    sight: 10,
-                    maturity: 540,
-                    cooldown: 270,
-                    litter: (2, 4),
-                    crowd: (15, 3),
-                    max_age: 2880,
-                    death_rate: 0.0003,
-                    catch_chance: 0.0,
-                },
-            ],
+            animals: crate::species::table(),
         }
     }
 }

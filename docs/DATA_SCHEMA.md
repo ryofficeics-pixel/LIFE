@@ -26,7 +26,7 @@ Rows older than 720 days are merged in blocks of 30: births, deaths and rain are
 
 ## Engine snapshot (inside `state`)
 
-`modelVersion`, `config`, `day`, `rng` (three streams), `cells` (terrain digits, soil water, grass), `animals`, `nextId`, `climate` overrides, `watch` (event detector memory), `commandLog`.
+`modelVersion`, `config`, `day`, `rng` (five streams), `cells` (terrain codes, soil water, plants, carrion), `disasters`, `settlements`, `nextSettlement`, `animals`, `nextId`, `climate` overrides, `watch` (event detector memory), `commandLog`.
 
 Elevation and fertility are not stored. They follow from the seed, so loading rebuilds them.
 
@@ -53,8 +53,8 @@ Two tabs: the save transaction checks that `generation` still equals the value t
 ```json
 {
   "format": "life-world",
-  "schemaVersion": 1,
-  "modelVersion": "0.1.0",
+  "schemaVersion": 2,
+  "modelVersion": "0.2.0",
   "name": "string",
   "exportedAt": "ISO 8601",
   "state": "engine snapshot as a string",
@@ -66,10 +66,14 @@ Two tabs: the save transaction checks that `generation` still equals the value t
 
 ## Import validation
 
-Reject, with a reason and no write, when: file over 20 MB; not JSON; wrong `format`; newer `schemaVersion`; unsupported `modelVersion`; checksum mismatch; engine validation fails (size not allowed, cell count, more than 50,000 animals, positions out of range, non-finite numbers).
+Reject, with a reason and no write, when: file over 20 MB; not JSON; wrong `format`; `schemaVersion` other than 2; unsupported `modelVersion`; checksum mismatch; engine validation fails (size not allowed, cell count, more than 50,000 animals, positions out of range, non-finite numbers).
 
 Import always creates a new world id. Names are shown as text, never as HTML. The checksum detects damage, not tampering.
 
 ## Migration
 
 Schema changes add an upgrade step and a fixture test of the old format. A model change that cannot resume old state refuses to run it and still allows export.
+
+## Versions
+
+Export files are `schemaVersion` 2: metric rows hold 21 species, six causes and `people`. Version 1 files and saves of model 0.1.0 cannot be opened by 0.2.0. They are never deleted or overwritten.

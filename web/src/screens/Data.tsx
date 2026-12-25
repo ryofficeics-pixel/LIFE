@@ -114,6 +114,12 @@ export function Data() {
           lines={[{ name: 'Grass', colour: '#6fa84f', values: points.map((p) => p.grass / 1000) }]}
         />
         <Chart
+          title="People"
+          unit="living"
+          days={days}
+          lines={[{ name: 'People', colour: '#edf2e9', values: points.map((p) => p.people) }]}
+        />
+        <Chart
           title="Soil water"
           unit="mm, mean"
           days={days}
@@ -128,7 +134,7 @@ export function Data() {
         />
       </div>
       <p className="hint">
-        The index is 0 with one species and 1.10 with three equally common ones. It counts animals
+        The index is 0 with one species and 3.04 with 21 equally common ones. It counts animals
         only, so it is a rough measure.
       </p>
     </div>
@@ -155,7 +161,7 @@ function Causes({ title, totals }: { title: string; totals: number[] }) {
           </div>
         ))}
       </dl>
-      <p className="hint">Background covers accidents and disease, which the model does not simulate.</p>
+      <p className="hint">Background covers accidents and ordinary illness. Epidemics count as Disaster.</p>
     </section>
   );
 }

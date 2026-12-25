@@ -1,5 +1,7 @@
 use crate::config::{MAX_ANIMALS, check_climate};
-use crate::{Animal, Engine, Event, EventRow, Grid, Species, Terrain};
+use crate::disasters;
+use crate::settlements::{MAX_SETTLEMENTS, Settlement};
+use crate::{Animal, DayStats, Disaster, Engine, Event, EventRow, Grid, Species, Terrain};
 use serde::{Deserialize, Serialize};
 
 const MAX_RADIUS: u32 = 3;
@@ -26,6 +28,13 @@ pub enum Command {
     Climate {
         temp_offset: f64,
         rain_mult: f64,
+    },
+    Disaster {
+        kind: Disaster,
+        cell: u32,
+    },
+    Settle {
+        cell: u32,
     },
 }
 
@@ -64,6 +73,8 @@ impl Engine {
                 self.climate.temp_offset = temp_offset;
                 self.climate.rain_mult = rain_mult;
             }
+            Command::Disaster { kind, cell } => self.strike(kind, cell)?,
+            Command::Settle { cell } => self.found(cell)?,
         }
         self.command_log.push(LogEntry {
             day: self.day,
@@ -77,8 +88,9 @@ impl Engine {
     }
 
     fn spawn(&mut self, species: Species, count: u32, cell: u32) -> Result<(), String> {
-        if !self.walkable(cell) {
-            return Err("animals cannot stand there".into());
+        let terrain = self.world().terrain.get(cell as usize).copied();
+        if !terrain.is_some_and(|t| self.can_live(species, t)) {
+            return Err("that species cannot live there".into());
         }
         if count == 0 || self.animals.len() + count as usize > MAX_ANIMALS {
             return Err(format!("the world holds 1 to {MAX_ANIMALS} animals"));
@@ -114,6 +126,9 @@ impl Engine {
                 *target = terrain;
             }
         }
+        if matches!(terrain, Terrain::Town | Terrain::Port) {
+            return Err("towns and ports are built by settlements".into());
+        }
         if !painted.iter().any(|t| t.passable()) {
             return Err("at least one walkable cell must remain".into());
         }
@@ -123,15 +138,44 @@ impl Engine {
             let capacity = self.cells.capacity(cell, &self.params) as f32;
             self.cells.grass[cell] = self.cells.grass[cell].min(capacity);
         }
-        for animal in &mut self.animals {
-            let here = animal.cell as usize;
-            if !self.cells.terrain[here].passable() {
-                let nearest = (0..grid.cells())
-                    .filter(|&c| self.cells.terrain[c].passable())
-                    .min_by_key(|&c| grid.distance(here, c));
-                animal.cell = nearest.expect("a walkable cell remains") as u32;
-            }
+        self.rehome();
+        Ok(())
+    }
+
+    fn strike(&mut self, kind: Disaster, cell: u32) -> Result<(), String> {
+        let grid = Grid::new(self.config.size);
+        if cell as usize >= grid.cells() {
+            return Err("that cell is outside the map".into());
         }
+        let mut stats = DayStats::default();
+        disasters::Stage {
+            grid,
+            params: &self.params,
+            world: &mut self.cells,
+            animals: &mut self.animals,
+            settlements: &mut self.settlements,
+            rng: &mut self.rng.disasters,
+            stats: &mut stats,
+        }
+        .trigger(&mut self.disasters, kind, cell);
+        Ok(())
+    }
+
+    fn found(&mut self, cell: u32) -> Result<(), String> {
+        let terrain = self.world().terrain.get(cell as usize).copied();
+        if !terrain.is_some_and(|t| t.passable()) {
+            return Err("people need open land".into());
+        }
+        if self.settlements.len() >= MAX_SETTLEMENTS {
+            return Err(format!("at most {MAX_SETTLEMENTS} settlements"));
+        }
+        let id = self.next_settlement;
+        self.settlements.push(Settlement::founders(id, cell));
+        self.next_settlement += 1;
+        self.cells.terrain[cell as usize] = Terrain::Town;
+        self.cells.grass[cell as usize] = 0.0;
+        self.cells.changed = true;
+        self.rehome();
         Ok(())
     }
 }

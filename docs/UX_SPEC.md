@@ -17,6 +17,7 @@ Four destinations with text labels: World, Data, Events, Settings. Bottom bar be
 │         hex map          │
 │                          │
 │ Inspect Add Paint Climate│
+│ Disaster Settle          │
 │ Play  Step  1 5 20 Max   │
 │ World Data Events Settings│
 └──────────────────────────┘
@@ -25,7 +26,7 @@ Four destinations with text labels: World, Data, Events, Settings. Bottom bar be
 - Drag to pan; pinch, wheel or the `+` and `−` buttons to zoom; tap to use the chosen tool, which is Inspect at first.
 - Keyboard: arrows move the selected cell, `+` and `-` zoom, space plays or pauses, Enter uses the tool on the selected cell, Escape closes the panel.
 - Inspector: bottom sheet on phones, side panel on desktop.
-- Add: choose species and count, tap a cell. Paint: eight biomes, brush of 1, 7, 19 or 37 cells. Climate: temperature offset (−10 to +10 °C), rainfall (0 to 200%).
+- Disaster: choose one of ten, tap where it starts. Settle: tap open land. Add: choose species and count, tap a cell. Paint: ten terrains, brush of 1, 7, 19 or 37 cells. Climate: temperature offset (−10 to +10 °C), rainfall (0 to 200%).
 - A canvas is opaque to screen readers, so the inspector and a text summary of counts carry the same information.
 
 ## Data

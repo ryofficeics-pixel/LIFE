@@ -1,3 +1,4 @@
+use crate::species::COUNT;
 use serde::{Deserialize, Serialize};
 
 /// 32 is for tests; the interface offers the other three.
@@ -9,11 +10,12 @@ pub const MAX_ANIMALS: usize = 50_000;
 pub struct Config {
     pub seed: String,
     pub size: u16,
-    pub rabbits: u32,
-    pub deer: u32,
-    pub wolves: u32,
+    /// Starting numbers in the order of `Species::ALL`; missing ones are 0.
+    pub animals: Vec<u32>,
     pub temp_offset: f64,
     pub rain_mult: f64,
+    /// How often hazards strike on their own: 0 never, 1 normal, 2 twice as often.
+    pub disaster_rate: f64,
 }
 
 impl Default for Config {
@@ -21,11 +23,15 @@ impl Default for Config {
         Self {
             seed: "life".into(),
             size: 192,
-            rabbits: 4000,
-            deer: 300,
-            wolves: 12,
+            // Rabbit, deer, wolf, vole, beaver, boar, fox, lynx, bear, otter, seal,
+            // mallard, heron, stork, owl, eagle, gull, frog, pike, carp, herring.
+            animals: vec![
+                4000, 300, 12, 1500, 40, 120, 40, 8, 8, 10, 8, 120, 12, 30, 30, 6, 40, 800, 16,
+                200, 2000,
+            ],
             temp_offset: 0.0,
             rain_mult: 1.0,
+            disaster_rate: 1.0,
         }
     }
 }
@@ -42,7 +48,16 @@ impl Config {
                 self.size
             ));
         }
-        let animals = u64::from(self.rabbits) + u64::from(self.deer) + u64::from(self.wolves);
+        if self.animals.len() > COUNT {
+            return Err(format!("at most {COUNT} species"));
+        }
+        if !(0.0..=2.0).contains(&self.disaster_rate) {
+            return Err(format!(
+                "disaster rate must be 0 to 2, got {}",
+                self.disaster_rate
+            ));
+        }
+        let animals: u64 = self.animals.iter().map(|&n| u64::from(n)).sum();
         if animals > MAX_ANIMALS as u64 {
             return Err(format!("at most {MAX_ANIMALS} animals, got {animals}"));
         }

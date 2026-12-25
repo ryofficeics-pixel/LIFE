@@ -41,6 +41,9 @@ function postFrame() {
     animalCells: sim.animalCells(),
     animalSpecies: sim.animalSpecies(),
     animalIds: sim.animalIds(),
+    away: sim.away(),
+    people: sim.people(),
+    disasters: JSON.parse(sim.disasters()),
   };
   drawing = true;
   stale = false;

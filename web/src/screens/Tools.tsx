@@ -1,9 +1,9 @@
 import { type ReactNode, useId, useState } from 'react';
 import { TERRAIN_SWATCH } from '../render/palette';
-import { SPECIES, type Species, TERRAIN } from '../sim/protocol';
+import { type Disaster, DISASTERS, SPECIES, type Species, TERRAIN } from '../sim/protocol';
 import { Choice } from '../ui/choice';
 import { HexMark, SpeciesMark } from '../ui/marks';
-import { brushCells, PLURAL, signed } from '../ui/text';
+import { brushCells, DISASTER_NAMES, PLURAL, signed } from '../ui/text';
 
 export function Panel(props: { title: string; onClose: () => void; children: ReactNode }) {
   const label = useId();
@@ -50,7 +50,7 @@ export function AddPanel({ species, amount, setSpecies, setAmount, onClose }: Ad
         value={amount}
         onChange={setAmount}
       />
-      <p className="hint">Tap a land cell. They arrive as adults.</p>
+      <p className="hint">Tap a place where they can live. They arrive as adults.</p>
     </Panel>
   );
 }
@@ -68,7 +68,8 @@ export function PaintPanel({ terrain, radius, setTerrain, setRadius, onClose }: 
     <Panel title="Paint terrain" onClose={onClose}>
       <Choice
         legend="Terrain"
-        options={TERRAIN.map((label, value) => ({
+        // Towns and ports are built by settlements.
+        options={TERRAIN.slice(0, 10).map((label, value) => ({
           value,
           label: (
             <>
@@ -85,7 +86,40 @@ export function PaintPanel({ terrain, radius, setTerrain, setRadius, onClose }: 
         value={radius}
         onChange={setRadius}
       />
-      <p className="hint">Tap the map. Animals on new water or rock move to the nearest land.</p>
+      <p className="hint">Tap the map. Animals that cannot live on the new ground move to the nearest place they can.</p>
+    </Panel>
+  );
+}
+
+interface DisasterProps {
+  disaster: Disaster;
+  setDisaster: (disaster: Disaster) => void;
+  onClose: () => void;
+}
+
+export function DisasterPanel({ disaster, setDisaster, onClose }: DisasterProps) {
+  return (
+    <Panel title="Disaster" onClose={onClose}>
+      <Choice
+        legend="Kind"
+        options={DISASTERS.map((value) => ({ value, label: DISASTER_NAMES[value] }))}
+        value={disaster}
+        onChange={setDisaster}
+      />
+      <p className="hint">
+        Tap where it starts. Drought, hard winter and ashfall cover the whole island.
+      </p>
+    </Panel>
+  );
+}
+
+export function SettlePanel({ onClose }: { onClose: () => void }) {
+  return (
+    <Panel title="Settlement" onClose={onClose}>
+      <p className="hint">
+        Tap open land to found a camp. It farms, plants, builds and may grow into a port town. The
+        island holds 4 at most.
+      </p>
     </Panel>
   );
 }

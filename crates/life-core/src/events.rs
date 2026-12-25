@@ -1,6 +1,7 @@
 use crate::climate::{SEASON_DAYS, Season};
 use crate::metrics::MetricRow;
-use crate::{Command, Engine, Species};
+use crate::species::COUNT;
+use crate::{Command, Disaster, Engine, Species, Stage};
 use serde::{Deserialize, Serialize};
 
 const WINDOW_DAYS: usize = 30;
@@ -30,6 +31,20 @@ pub enum Event {
     Drought {
         water: f64,
     },
+    Disaster {
+        disaster: Disaster,
+    },
+    DisasterOver {
+        disaster: Disaster,
+    },
+    Arrived {
+        species: Species,
+    },
+    Founded,
+    Advanced {
+        stage: Stage,
+    },
+    Abandoned,
     Intervention {
         command: Command,
     },
@@ -46,12 +61,12 @@ pub struct EventRow {
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub(crate) struct Watch {
     /// Up to 30 past daily counts per species, oldest first.
-    counts: [Vec<u32>; 3],
+    counts: [Vec<u32>; COUNT],
     dry_days: u32,
 }
 
 impl Watch {
-    pub(crate) fn new(counts: [u32; 3]) -> Self {
+    pub(crate) fn new(counts: [u32; COUNT]) -> Self {
         Self {
             counts: counts.map(|n| vec![n]),
             dry_days: 0,

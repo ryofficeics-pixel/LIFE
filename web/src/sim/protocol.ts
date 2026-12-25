@@ -1,11 +1,12 @@
 export interface Config {
   seed: string;
   size: number;
-  rabbits: number;
-  deer: number;
-  wolves: number;
+  /** Starting numbers in the order of SPECIES. */
+  animals: number[];
   tempOffset: number;
   rainMult: number;
+  /** 0 never, 1 normal, 2 twice as often. */
+  disasterRate: number;
 }
 
 /** Codes match `Terrain` in life-core. */
@@ -18,12 +19,35 @@ export const TERRAIN = [
   'Mountain',
   'Lake',
   'Sea',
+  'Field',
+  'Plantation',
+  'Town',
+  'Port',
 ] as const;
 
-export const SPECIES = ['rabbit', 'deer', 'wolf'] as const;
+export const SPECIES = [
+  'rabbit', 'deer', 'wolf', 'vole', 'beaver', 'boar', 'fox', 'lynx', 'bear', 'otter', 'seal',
+  'mallard', 'heron', 'stork', 'owl', 'eagle', 'gull', 'frog', 'pike', 'carp', 'herring',
+] as const;
 export type Species = (typeof SPECIES)[number];
 
-export const CAUSES = ['Starvation', 'Predation', 'Old age', 'Background'] as const;
+export const CAUSES = [
+  'Starvation',
+  'Predation',
+  'Old age',
+  'Background',
+  'Disaster',
+  'People',
+] as const;
+
+export const DISASTERS = [
+  'wildfire', 'flood', 'drought', 'hardWinter', 'storm', 'epidemic', 'earthquake', 'ashfall',
+  'locusts', 'spill',
+] as const;
+export type Disaster = (typeof DISASTERS)[number];
+
+export const STAGES = ['camp', 'village', 'town', 'portTown'] as const;
+export type Stage = (typeof STAGES)[number];
 
 /** Days per second. Infinity runs as fast as the device allows. */
 export const SPEEDS = [1, 5, 20, Infinity] as const;
@@ -31,16 +55,18 @@ export const SPEEDS = [1, 5, 20, Infinity] as const;
 export type Command =
   | { type: 'spawn'; species: Species; count: number; cell: number }
   | { type: 'paint'; cell: number; radius: number; terrain: number }
-  | { type: 'climate'; tempOffset: number; rainMult: number };
-
-type Triple = [number, number, number];
+  | { type: 'climate'; tempOffset: number; rainMult: number }
+  | { type: 'disaster'; kind: Disaster; cell: number }
+  | { type: 'settle'; cell: number };
 
 export interface MetricRow {
   day: number;
-  counts: Triple;
-  births: Triple;
+  /** By species, in the order of SPECIES. */
+  counts: number[];
+  births: number[];
   /** By species, then by the order of CAUSES. */
-  deaths: [number[], number[], number[]];
+  deaths: number[][];
+  people: number;
   grass: number;
   animalBiomass: number;
   groups: number;
@@ -57,6 +83,10 @@ export type SimEvent =
   | { type: 'extinction'; species: Species }
   | { type: 'surge' | 'crash'; species: Species; from: number; to: number }
   | { type: 'drought'; water: number }
+  | { type: 'disaster' | 'disasterOver'; disaster: Disaster }
+  | { type: 'arrived'; species: Species }
+  | { type: 'founded' | 'abandoned' }
+  | { type: 'advanced'; stage: Stage }
   | { type: 'intervention'; command: Command };
 
 export interface EventRow {
@@ -81,6 +111,7 @@ export interface CellReport {
     energyMax: number;
     mature: boolean;
   }[];
+  settlement: { people: number; food: number; wood: number; stage: Stage } | null;
 }
 
 /** Changes only when a world is opened or painted. */
@@ -103,6 +134,10 @@ export interface Frame {
   animalSpecies: Uint8Array;
   /** Rising, so two frames can be matched in one pass. */
   animalIds: Uint32Array;
+  /** One bit per species that has left the map for the season. */
+  away: number;
+  people: number;
+  disasters: Disaster[];
 }
 
 export type Request =

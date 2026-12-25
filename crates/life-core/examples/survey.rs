@@ -1,12 +1,12 @@
 //! Runs many seeds without a browser and reports how often each species persists.
 //! `cargo run --release --example survey -- [seeds] [years] [default|sensitivity] [first seed]`
 
-use life_core::{Config, Engine, Params, Species};
+use life_core::{Config, Engine, Params, SPECIES_COUNT as COUNT, Species};
 use std::{ops::Range, thread};
 
 struct Outcome {
-    alive: [bool; 3],
-    mean: [f64; 3],
+    alive: [bool; COUNT],
+    mean: [f64; COUNT],
 }
 
 fn run(seed: u32, years: u32, params: Params) -> Outcome {
@@ -15,7 +15,7 @@ fn run(seed: u32, years: u32, params: Params) -> Outcome {
         ..Config::default()
     };
     let mut engine = Engine::with_params(config, params).expect("default config is valid");
-    let mut sums = [0u64; 3];
+    let mut sums = [0u64; COUNT];
     let days = years * 360;
     for _ in 0..days {
         engine.step();
@@ -45,15 +45,16 @@ fn survey(label: &str, seeds: Range<u32>, years: u32, params: &Params) {
         means[means.len() / 2]
     };
     println!(
-        "{label:<28} all {:>3}%  rabbit {:>3}% ({:>5.0})  deer {:>3}% ({:>4.0})  wolf {:>3}% ({:>4.1})",
-        share(&|o| o.alive.iter().all(|&a| a)),
-        share(&|o| o.alive[0]),
-        median(0),
-        share(&|o| o.alive[1]),
-        median(1),
-        share(&|o| o.alive[2]),
-        median(2),
+        "{label:<28} all {:>3}%",
+        share(&|o| o.alive.iter().all(|&a| a))
     );
+    for (i, species) in Species::ALL.iter().enumerate() {
+        println!(
+            "    {species:<10?} {:>3}% ({:>6.0})",
+            share(&|o| o.alive[i]),
+            median(i)
+        );
+    }
 }
 
 /// Rounds away from the start value, so small counts also change.

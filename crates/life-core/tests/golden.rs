@@ -18,9 +18,8 @@ fn snapshot_hash_matches_golden() {
     let config = Config {
         seed: "golden".into(),
         size: 96,
-        rabbits: 500,
-        deer: 75,
-        wolves: 8,
+        animals: vec![500, 75, 8],
+        disaster_rate: 0.0,
         ..Config::default()
     };
     let days = 400;

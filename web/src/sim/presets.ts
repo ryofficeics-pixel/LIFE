@@ -4,24 +4,19 @@ import type { Config } from './protocol';
 export const DEFAULT_CONFIG: Config = {
   seed: 'life',
   size: 192,
-  rabbits: 4000,
-  deer: 300,
-  wolves: 12,
+  animals: [
+    4000, 300, 12, 1500, 40, 120, 40, 8, 8, 10, 8, 120, 12, 30, 30, 6, 40, 800, 16, 200, 2000,
+  ],
   tempOffset: 0,
   rainMult: 1,
+  disasterRate: 1,
 };
 
 /** The default populations at the same density on another map size. */
 export function sized(size: number): Config {
   const share = (size / DEFAULT_CONFIG.size) ** 2;
-  const { rabbits, deer, wolves } = DEFAULT_CONFIG;
-  return {
-    ...DEFAULT_CONFIG,
-    size,
-    rabbits: Math.round(rabbits * share),
-    deer: Math.round(deer * share),
-    wolves: Math.round(wolves * share),
-  };
+  const animals = DEFAULT_CONFIG.animals.map((n) => Math.round(n * share));
+  return { ...DEFAULT_CONFIG, size, animals };
 }
 
 export const randomSeed = () =>

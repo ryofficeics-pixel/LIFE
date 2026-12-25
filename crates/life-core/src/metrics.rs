@@ -1,20 +1,23 @@
+use crate::species::COUNT;
 use crate::{Engine, Species};
 use serde::Serialize;
 
-/// One day of measurements. Species order: rabbit, deer, wolf.
+/// One day of measurements. Species in the order of `Species::ALL`.
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct MetricRow {
     pub day: u32,
-    pub counts: [u32; 3],
-    pub births: [u32; 3],
-    /// By species, then starvation, predation, old age, background.
-    pub deaths: [[u32; 4]; 3],
+    pub counts: [u32; COUNT],
+    pub births: [u32; COUNT],
+    /// By species, then starvation, predation, old age, background, disaster, people.
+    pub deaths: [[u32; 6]; COUNT],
+    /// People in all settlements.
+    pub people: f64,
     /// kg.
     pub grass: f64,
     /// kg.
     pub animal_biomass: f64,
-    /// How many of grass, rabbit, deer and wolf are present.
+    /// How many kinds of life are present: grass and each animal species.
     pub groups: u32,
     /// Over animal species only.
     pub shannon: f64,
@@ -28,7 +31,7 @@ pub struct MetricRow {
 
 impl Engine {
     pub(crate) fn measure(&self) -> MetricRow {
-        let mut counts = [0; 3];
+        let mut counts = [0; COUNT];
         for animal in &self.animals {
             counts[animal.species as usize] += 1;
         }
@@ -46,6 +49,7 @@ impl Engine {
             counts,
             births: self.today.births,
             deaths: self.today.deaths,
+            people: self.settlements.iter().map(|s| s.people).sum(),
             grass,
             animal_biomass: Species::ALL
                 .iter()
@@ -65,7 +69,7 @@ impl Engine {
     }
 }
 
-fn shannon(counts: [u32; 3]) -> f64 {
+fn shannon(counts: [u32; COUNT]) -> f64 {
     let total = f64::from(counts.iter().sum::<u32>());
     let sum: f64 = counts
         .iter()

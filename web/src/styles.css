@@ -357,10 +357,18 @@ main {
   grid-column: 1 / -1;
   order: 1;
   gap: 16px;
+  min-width: 0;
+  overflow-x: auto;
+}
+
+.ledger-title span {
+  display: block;
+  white-space: normal;
 }
 
 .counts li {
   display: flex;
+  flex: none;
   align-items: baseline;
   gap: 5px;
 }
@@ -435,7 +443,7 @@ main {
 
 .tools {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(3, 1fr);
   gap: 6px;
 }
 
@@ -828,13 +836,14 @@ dialog::backdrop {
   }
 
   .ledger {
-    grid-template-columns: minmax(12rem, 1fr) auto minmax(12rem, 1fr);
+    grid-template-columns: minmax(12rem, 1fr) minmax(12rem, 1fr);
     align-items: center;
   }
 
+  /* 21 species need a row of their own. */
   .counts {
-    grid-column: auto;
-    order: 0;
+    grid-column: 1 / -1;
+    order: 1;
   }
 
   .map {
@@ -858,7 +867,7 @@ dialog::backdrop {
   }
 
   .tools {
-    grid-template-columns: repeat(4, 96px);
+    grid-template-columns: repeat(6, 84px);
   }
 
   .transport > .primary {

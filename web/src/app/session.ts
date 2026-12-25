@@ -121,7 +121,7 @@ export class Session {
       }
       return;
     }
-    throw new Error(`The saves of "${world.name}" are damaged. Nothing was deleted.${reason}`);
+    throw new Error(`The saves of "${world.name}" could not be opened. Nothing was deleted.${reason}`);
   }
 
   async reset() {

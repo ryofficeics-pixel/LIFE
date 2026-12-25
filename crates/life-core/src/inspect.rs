@@ -1,5 +1,5 @@
 use crate::climate::temperature;
-use crate::{Engine, Species, Terrain};
+use crate::{Engine, Settlement, Species, Terrain};
 use serde::Serialize;
 
 #[derive(Clone, Debug, PartialEq, Serialize)]
@@ -14,6 +14,7 @@ pub struct CellReport {
     pub grass: f64,
     pub capacity: f64,
     pub animals: Vec<AnimalReport>,
+    pub settlement: Option<Settlement>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize)]
@@ -57,6 +58,7 @@ impl Engine {
                     }
                 })
                 .collect(),
+            settlement: self.settlements.iter().find(|s| s.cell == cell).cloned(),
         })
     }
 }

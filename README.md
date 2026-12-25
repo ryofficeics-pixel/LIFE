@@ -1,6 +1,6 @@
 # LIFE
 
-An ecosystem simulator that runs in the browser. You generate an island with forests, mountains and sea, add rabbits, deer and wolves, change temperature and rainfall, and watch the populations respond.
+An ecosystem simulator that runs in the browser. You generate an island with forests, mountains and sea, watch 21 kinds of animal, set off disasters, found settlements, change temperature and rainfall, and watch the populations respond.
 
 ## Status
 

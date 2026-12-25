@@ -12,10 +12,14 @@ pub enum Terrain {
     Mountain = 5,
     Lake = 6,
     Sea = 7,
+    Field = 8,
+    Plantation = 9,
+    Town = 10,
+    Port = 11,
 }
 
 impl Terrain {
-    pub const ALL: [Self; 8] = [
+    pub const ALL: [Self; 12] = [
         Self::Grassland,
         Self::Forest,
         Self::Marsh,
@@ -24,11 +28,22 @@ impl Terrain {
         Self::Mountain,
         Self::Lake,
         Self::Sea,
+        Self::Field,
+        Self::Plantation,
+        Self::Town,
+        Self::Port,
     ];
 
-    /// Animals stand on, and grass grows on, passable cells only.
+    /// Open land: where people can walk and most land animals live.
     pub fn passable(self) -> bool {
-        !matches!(self, Self::Mountain | Self::Lake | Self::Sea)
+        !matches!(
+            self,
+            Self::Mountain | Self::Lake | Self::Sea | Self::Town | Self::Port
+        )
+    }
+
+    pub fn water(self) -> bool {
+        matches!(self, Self::Lake | Self::Sea)
     }
 
     fn from_code(code: u8) -> Result<Self, String> {
@@ -60,8 +75,12 @@ pub struct World {
     pub fertility: Vec<f32>,
     /// Soil water, mm.
     pub water: Vec<f32>,
-    /// Grass dry matter, kg.
+    /// Plant dry matter, kg: grass on land, water plants and plankton in lake and sea.
     pub grass: Vec<f32>,
+    /// Meat left by the dead, MJ.
+    pub carrion: Vec<f32>,
+    /// Set when terrain changed during a day.
+    pub changed: bool,
     /// Derived from `terrain`: marsh, or next to a lake.
     pub moist: Vec<bool>,
 }
@@ -74,6 +93,7 @@ pub struct Cells {
     terrain: String,
     water: Vec<f32>,
     grass: Vec<f32>,
+    carrion: Vec<f32>,
 }
 
 impl World {
@@ -101,12 +121,19 @@ impl World {
             fertility,
             water: vec![0.0; grid.cells()],
             grass: vec![0.0; grid.cells()],
+            carrion: vec![0.0; grid.cells()],
+            changed: false,
             moist: Vec::new(),
         };
         world.derive_moisture(grid);
         for cell in 0..grid.cells() {
-            if world.terrain[cell].passable() {
-                world.water[cell] = p.shore_water as f32;
+            if world.terrain[cell].passable() || world.terrain[cell].water() {
+                let water = if world.terrain[cell].water() {
+                    100.0
+                } else {
+                    p.shore_water
+                };
+                world.water[cell] = water as f32;
                 world.grass[cell] = (world.capacity(cell, p) / 2.0) as f32;
             }
         }
@@ -139,13 +166,20 @@ impl World {
                 .collect(),
             water: self.water.clone(),
             grass: self.grass.clone(),
+            carrion: self.carrion.clone(),
         }
     }
 
     /// Puts saved cells onto a world generated from the same config.
     pub fn restore(&mut self, saved: Cells, grid: Grid, p: &Params) -> Result<(), String> {
         let count = grid.cells();
-        if [saved.terrain.len(), saved.water.len(), saved.grass.len()] != [count; 3] {
+        let lengths = [
+            saved.terrain.len(),
+            saved.water.len(),
+            saved.grass.len(),
+            saved.carrion.len(),
+        ];
+        if lengths != [count; 4] {
             return Err(format!("expected {count} cells per field"));
         }
         self.terrain = saved
@@ -155,11 +189,16 @@ impl World {
             .collect::<Result<_, _>>()?;
         let within =
             |values: &[f32], max: f64| values.iter().all(|&v| (0.0..=max as f32).contains(&v));
-        if !within(&saved.water, 100.0) || !within(&saved.grass, p.grass_capacity) {
+        let fullest = p.biomes.iter().map(|b| b.grass).fold(0.0, f64::max);
+        if !within(&saved.water, 100.0)
+            || !within(&saved.grass, p.grass_capacity * fullest)
+            || !within(&saved.carrion, f64::from(f32::MAX))
+        {
             return Err("cell value out of range".into());
         }
         self.water = saved.water;
         self.grass = saved.grass;
+        self.carrion = saved.carrion;
         self.derive_moisture(grid);
         Ok(())
     }

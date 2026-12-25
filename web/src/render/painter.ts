@@ -1,24 +1,23 @@
-import type { Frame, Land } from '../sim/protocol';
+import { type Frame, type Land, SPECIES } from '../sim/protocol';
 import { type Camera, toWorld, type View } from './camera';
 import { cellAt, cellCenter, HEX_RADIUS, mapExtent, ROW_HEIGHT } from './hex';
 import { noise } from './noise';
 import { cellColours, SPECIES_COLOUR } from './palette';
-import { DEER, OUTLINE, WOLF } from './shapes';
+import { DEER, OUTLINE, OUTLINES, SPECIES_SHAPE, SPECIES_SIZE, WOLF } from './shapes';
 
 const NO_CELL = 0xffffffff;
 /** Grass changes slowly, and repainting it costs more than drawing the animals. */
 const REPAINT_MS = 200;
 /** Below this many cells in view they are drawn one by one, with trees and peaks. */
 const DETAIL_CELLS = 4500;
-const COLOURS = [SPECIES_COLOUR.rabbit, SPECIES_COLOUR.deer, SPECIES_COLOUR.wolf];
-const RADIUS = [0.17, 0.25, 0.3];
-const SMALLEST = [1.6, 2.7, 3.6];
 const SELECTION = '#f2b441';
 
 /** Terrain code, share of its cells that carry a glyph, and glyph size in cells. */
 const LANDMARKS = [
   [1, 0.12, 2.6],
   [5, 0.05, 5.5],
+  [10, 1, 2.4],
+  [11, 1, 3],
 ] as const;
 
 export interface Overlay {
@@ -250,8 +249,10 @@ export class Painter {
     const { context, from, to } = this;
     const { width, height } = this.canvas;
     const ease = progress * progress * (3 - 2 * progress);
-    for (let species = 0; species < 3; species++) {
-      const radius = Math.max(RADIUS[species]! * scale, SMALLEST[species]! * ratio);
+    for (let species = 0; species < SPECIES.length; species++) {
+      if (frame.away & (1 << species)) continue;
+      const [size, smallest] = SPECIES_SIZE[SPECIES[species]!];
+      const radius = Math.max(size * scale, smallest * ratio);
       const sprite = this.sprite(species, radius, ratio);
       const half = sprite.width / 2;
       for (let i = 0; i < frame.animalSpecies.length; i++) {
@@ -272,7 +273,7 @@ export class Painter {
     const key = `${species} ${radius} ${ratio}`;
     const known = this.sprites.get(key);
     if (known) return known;
-    if (this.sprites.size > 30) this.sprites.clear();
+    if (this.sprites.size > 4 * SPECIES.length) this.sprites.clear();
     const side = 2 * Math.ceil(radius * 2.4);
     const { canvas, context } = layer(side, side);
     context.beginPath();
@@ -281,7 +282,7 @@ export class Painter {
     context.lineJoin = 'round';
     context.strokeStyle = OUTLINE;
     context.stroke();
-    context.fillStyle = COLOURS[species]!;
+    context.fillStyle = SPECIES_COLOUR[SPECIES[species]!];
     context.fill();
     this.sprites.set(key, canvas);
     return canvas;
@@ -349,10 +350,11 @@ function body(
   r: number,
   detailed: boolean,
 ) {
-  if (species === 0) {
+  const shape = SPECIES_SHAPE[SPECIES[species]!];
+  if (shape === 'circle') {
     context.moveTo(x + r, y);
     context.arc(x, y, r, 0, Math.PI * 2);
-    if (!detailed) return;
+    if (!detailed || SPECIES[species] !== 'rabbit') return;
     for (const side of [-1, 1]) {
       const ear = x + side * r * 0.45;
       context.moveTo(ear + r * 0.24, y - r * 1.35);
@@ -360,10 +362,12 @@ function body(
     }
     return;
   }
-  polygon(context, species === 1 ? DEER : WOLF, x, y, r);
-  if (!detailed) return;
+  polygon(context, OUTLINES[shape], x, y, r);
+  const horned = OUTLINES[shape] === DEER && SPECIES[species] === 'deer';
+  const eared = OUTLINES[shape] === WOLF;
+  if (!detailed || !(horned || eared)) return;
   for (const side of [-1, 1]) {
-    if (species === 1) {
+    if (horned) {
       const horn = [
         [side * 0.12, -0.9],
         [side * 0.75, -1.75],
@@ -392,6 +396,48 @@ function glyph(
   const a = noise(cell);
   const b = noise(cell, 1);
   switch (terrain) {
+    case 8:
+    case 9: {
+      // Furrows for a field, rows of crowns for a plantation.
+      context.strokeStyle = terrain === 8 ? 'rgba(70, 48, 20, 0.5)' : '#2a4020';
+      context.lineWidth = terrain === 8 ? 0.05 : 0.18;
+      context.lineCap = 'round';
+      context.setLineDash(terrain === 8 ? [] : [0.01, 0.26]);
+      context.beginPath();
+      for (const dy of [-0.2, 0.02, 0.24]) {
+        context.moveTo(x - 0.26, y + dy);
+        context.lineTo(x + 0.27, y + dy);
+      }
+      context.stroke();
+      context.setLineDash([]);
+      return;
+    }
+    case 10:
+      for (const [dx, dy] of [
+        [-0.17, -0.02],
+        [0.16, 0.12],
+      ] as const) {
+        context.fillStyle = '#efe4d2';
+        context.fillRect(x + dx - 0.12, y + dy, 0.24, 0.18);
+        context.fillStyle = '#8e3b2c';
+        context.beginPath();
+        context.moveTo(x + dx - 0.17, y + dy);
+        context.lineTo(x + dx, y + dy - 0.17);
+        context.lineTo(x + dx + 0.17, y + dy);
+        context.fill();
+      }
+      return;
+    case 11:
+      context.strokeStyle = '#2b2119';
+      context.lineWidth = 0.09;
+      context.beginPath();
+      context.arc(x, y - 0.24, 0.07, 0, Math.PI * 2);
+      context.moveTo(x, y - 0.17);
+      context.lineTo(x, y + 0.27);
+      context.moveTo(x + 0.24, y + 0.06);
+      context.arc(x, y + 0.04, 0.24, 0.1, Math.PI - 0.1);
+      context.stroke();
+      return;
     case 1: {
       for (const [dx, dy, size] of [
         [-0.2, -0.02, 0.8],

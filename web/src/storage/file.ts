@@ -1,10 +1,10 @@
 import type { HistoryRow } from '../sim/history';
-import { CAUSES, type EventRow, SPECIES, TERRAIN } from '../sim/protocol';
+import { CAUSES, DISASTERS, type EventRow, SPECIES, STAGES, TERRAIN } from '../sim/protocol';
 import { type Content, checksum } from './checksum';
 
 export const MAX_FILE_BYTES = 20 * 1024 * 1024;
 const FORMAT = 'life-world';
-const SCHEMA_VERSION = 1;
+const SCHEMA_VERSION = 2;
 const DAMAGED = 'This file is damaged. Nothing was imported.';
 
 export async function exportFile(name: string, modelVersion: string, content: Content) {
@@ -38,6 +38,9 @@ export async function readFile(file: Blob): Promise<{ name: string; content: Con
   if (typeof data.schemaVersion !== 'number' || data.schemaVersion > SCHEMA_VERSION) {
     throw new Error('This file comes from a newer version of LIFE. Update the app first.');
   }
+  if (data.schemaVersion < SCHEMA_VERSION) {
+    throw new Error('This file comes from an older version of LIFE, which cannot run here.');
+  }
   const { name, state, metrics, events } = data;
   if (typeof name !== 'string' || typeof state !== 'string') throw new Error(DAMAGED);
   if (!Array.isArray(metrics) || !metrics.every(isMetricRow)) throw new Error(DAMAGED);
@@ -52,6 +55,7 @@ const isObject = (value: unknown): value is Record<string, unknown> =>
 const isNumber = (value: unknown) => typeof value === 'number' && Number.isFinite(value);
 const isList = (value: unknown, length: number, test: (item: unknown) => boolean) =>
   Array.isArray(value) && value.length === length && value.every(test);
+const oneOf = (list: readonly unknown[], value: unknown) => list.includes(value);
 const isSpecies = (value: unknown) => (SPECIES as readonly unknown[]).includes(value);
 
 const NUMBERS = [
@@ -64,6 +68,7 @@ const NUMBERS = [
   'soilWater',
   'temperature',
   'rain',
+  'people',
 ] satisfies (keyof HistoryRow)[];
 
 function isMetricRow(row: unknown): row is HistoryRow {
@@ -83,7 +88,16 @@ function isEventRow(row: unknown): row is EventRow {
     case 'season':
       return ['spring', 'summer', 'autumn', 'winter'].includes(event.season as string);
     case 'extinction':
+    case 'arrived':
       return isSpecies(event.species);
+    case 'disaster':
+    case 'disasterOver':
+      return oneOf(DISASTERS, event.disaster);
+    case 'founded':
+    case 'abandoned':
+      return true;
+    case 'advanced':
+      return oneOf(STAGES, event.stage);
     case 'surge':
     case 'crash':
       return isSpecies(event.species) && isNumber(event.from) && isNumber(event.to);
@@ -105,6 +119,10 @@ function isCommand(command: unknown) {
       return (
         isNumber(command.terrain) && (command.terrain as number) in TERRAIN && isNumber(command.radius) && isNumber(command.cell)
       );
+    case 'disaster':
+      return oneOf(DISASTERS, command.kind) && isNumber(command.cell);
+    case 'settle':
+      return isNumber(command.cell);
     case 'climate':
       return isNumber(command.tempOffset) && isNumber(command.rainMult);
     default:

@@ -1,10 +1,10 @@
 # Scientific model
 
-Model version: `0.1.0`. Implemented in `crates/life-core`; every number lives in `params.rs`. Not validated against field data.
+Model version: `0.2.0`. Implemented in `crates/life-core`; every number lives in `params.rs`. Not validated against field data.
 
 ## Claim level
 
-A simplified, mechanistic, individual-based teaching model. Structures follow standard ecology; **parameter values are provisional assumptions**, first chosen for plausible magnitude, then tuned until the three species usually coexist. No parameter is a measured value from a cited dataset.
+A simplified, mechanistic, individual-based teaching model. Structures follow standard ecology; **parameter values are provisional assumptions**, first chosen for plausible magnitude, then tuned until the 21 species usually persist on the default map. No parameter is a measured value from a cited dataset.
 
 Background for the structures used:
 
@@ -24,12 +24,13 @@ Background for the structures used:
 
 | Symbol | Meaning | Range |
 |---|---|---|
-| terrain | one of eight biomes | |
+| terrain | one of eight natural biomes, or field, plantation, town, port | |
 | e | elevation, as the rank of the cell among all cells | 0 to 1 |
 | f | soil fertility, also a rank, fixed | 0 to 1 |
 | W | soil water | 0 to 100 mm |
 | T | temperature | °C |
-| G | grass dry matter | kg |
+| G | plant dry matter: grass on land, water plants and plankton in lake and sea | kg |
+| C | carrion | MJ |
 
 Because `e` is a rank, a line at 0.30 always puts 30% of the map below it, whatever the seed.
 
@@ -43,8 +44,8 @@ Because `e` is a rank, a line at 0.30 always puts 30% of the map below it, whate
 
 | Biome | Rule | Grass, share of `K_max` | Hunting success | Walkable |
 |---|---|---|---|---|
-| Sea | `e < 0.30`, connected to the edge | 0 | | no |
-| Lake | `e < 0.30` inland, or `w > 0.97` | 0 | | no |
+| Sea | `e < 0.30`, connected to the edge | 0.8 | × 1 | water only |
+| Lake | `e < 0.30` inland, or `w > 0.97` | 1.2 | × 1 | water only |
 | Mountain | `e ≥ 0.94` | 0 | | no |
 | Marsh | `w > 0.92` | 0.8 | × 0.8 | yes |
 | Forest | `w > 0.68` | 0.4 | × 0.5 | yes |
@@ -90,151 +91,140 @@ dG  = r · g_T · g_W · max(G, G_seed) · (1 − G/K)  −  s · (1 − g_T·g_
 | `G_seed` (regrowth from roots and seed) | 0.5 kg |
 | `s` (senescence under stress) | 0.005 per day |
 
-Cells with `K = 0` hold no grass. `G` stays within 0 and `K`.
+Cells with `K = 0` hold no grass. `G` stays within 0 and `K`. Lake and sea cells count as wet (`W` = 100). Built cells: field 1.5 × (hunting × 1), plantation 0.3 (× 0.7), town and port 0.
 
 ## Animals
 
-Each animal is an individual: species, cell, energy `E` (MJ), age (days), reproduction cooldown. Reproduction is single-parent (females only are implied). Body mass is fixed; juveniles do not grow.
+Each animal is an individual: species, cell, energy `E` (MJ), age (days), cooldown. Reproduction is single-parent. Body mass is fixed; juveniles do not grow. For vole, frog and herring one individual stands for a colony, group or shoal.
 
-| | Rabbit | Deer | Wolf |
+The traits of all 21 species are one table in `species.rs`, which is the authoritative list of values: mass, energy maximum, plant intake, speed, sight, maturity, cooldown, litter, crowding, maximum age, background death, catch chance, habitat, prey, hunting attempts, small-food supply, scavenging, metabolic factor, breeding seasons and the behaviour flags.
+
+| Species | Lives in | Eats | Behaviour |
 |---|---|---|---|
-| Mass M (kg) | 2 | 80 | 40 |
-| BMR (MJ/d, from formula) | 0.49 | 7.8 | 4.7 |
-| E max (MJ) | 10 | 300 | 400 |
-| Max intake `I` (kg grass/d) | 0.2 | 3 | hunts |
-| Residual `G_res` (kg out of reach) | 0.5 | 0.2 | |
-| Speed (cells/d) | 2 | 4 | 10 |
-| Sight (cells) | 3 | 5 | 10 |
-| Maturity (d) | 120 | 540 | 540 |
-| Cooldown (d) | 40 | 300 | 270 |
-| Litter | 1 to 4 | 1 | 2 to 4 |
-| Crowding: no breeding with this many of the species within this reach | 22 within 3 | 4 within 8 | 3 within 15 |
-| Max age (d) | 1080 | 4320 | 2880 |
-| Background death (per d) | 0.004 | 0.0002 | 0.0003 |
-| Base chance to be caught | 0.6 | 0.07 | |
+| Rabbit | land | plants | flees |
+| Deer | land | plants | herd |
+| Wolf | land | rabbit, deer, boar, beaver, carrion | pack |
+| Vole | grass, marsh, forest, field | plants | flees |
+| Beaver | lake, marsh | plants | |
+| Wild boar | grass, forest, marsh, field, plantation | plants, roots and insects, carrion | herd |
+| Fox | land | vole, rabbit, mallard, frog, insects, carrion | |
+| Lynx | forest, hills, plantation | rabbit, deer, fox, vole | ambush |
+| Bear | forest, hills, marsh, grass, mountain | plants, deer, insects, carrion | sleeps in winter |
+| Otter | lake, marsh, beach | carp, frog, small prey | |
+| Seal | sea, beach | herring, other fish | breeds in autumn |
+| Mallard | lake, marsh | plants, insects | flock |
+| Heron | marsh, beach, lake | frog, vole, carp | ambush |
+| Stork | grass, marsh, field | frog, vole, insects | gone in autumn and winter |
+| Owl | forest, plantation, grass | vole, frog | |
+| Eagle | hills, mountain, grass | rabbit, fox, mallard, carrion | |
+| Gull | beach, sea, field, town, port, marsh | herring, insects, carrion | flock |
+| Frog | marsh, lake | insects | sleeps in winter |
+| Pike | lake | carp, frog, mallard | ambush |
+| Carp | lake | water plants | shoal |
+| Herring | sea | plankton | shoal |
+
+Every species has `metabolism` 1 except frog, pike and carp (0.2) and herring (0.3).
 
 ### Energy
 
 ```
-BMR  = 0.293 · M^0.75                      MJ per day
-cost = 1.8 · BMR · cold + 0.05 · BMR · cells_moved
-cold = 1 + 0.02 · max(0, −T)
+BMR   = 0.293 · M^0.75 · metabolism                 MJ per day
+cost  = 1.8 · BMR · cold + 0.05 · BMR · cells_moved
+cold  = 1 + 0.02 · max(0, −T)
+small = supply · min(1, G/5) · (0.4 + 0.6 · g_T)    insects and other unmodelled food
 ```
 
-Grass gives 10 MJ per kg dry matter (metabolisable, assumed).
-
-Daily intake from a cell saturates with the grass `a = G − G_res` within reach, up to `a` and to `E max`:
-
-```
-intake = I · a / (a + 1 kg)
-```
+Plants give 10 MJ per kg. Plant intake with `a = G − G_res` is `I · a / (a + 1 kg)`, up to `a` and to `E max`. A dormant sleeper pays 0.2 · BMR; an animal away from the map pays nothing. Carrion keeps 80% per day.
 
 ### Behaviour, in priority order
 
-1. Rabbits and deer that see a wolf move away from the nearest one.
-2. An animal below `0.8 · E max` is hungry. Grazers search cells nearest first and stop at the first that yields 70% of `I`, or take the best in sight. Wolves hunt.
-3. A hungry animal with nothing in sight walks a straight line in a random direction, up to its speed.
-4. Otherwise it steps to a random walkable neighbour or stays.
+1. A species that sleeps (winter) or leaves (autumn and winter) does nothing and cannot be hunted.
+2. An animal that sees one of its hunters moves away.
+3. Below `0.8 · E max` it is hungry. It hunts if prey is in sight, else takes carrion, else seeks plants or insects, else walks a straight line. It then eats what its cell offers.
+4. Otherwise ambush hunters lie still. Others step at random; herd, flock, shoal and pack species step toward their own kind half the time.
 
-A hungry grazer eats on its cell even after fleeing. Paths go around water and mountains; the distance to a wolf is measured in a straight line.
+Animals move only through their own habitat. A hunter may strike a neighbouring cell outside it (a heron from the bank).
 
 ### Predation
 
-A hungry wolf makes up to 4 attempts a day while it has walking distance left and stays hungry. It walks to the nearest prey and attacks a random grazer of that cell from the same or an adjacent cell.
-
 ```
-p = p_base · (1.5 − E_prey / E_max_prey) · biome · cover
+p = p_base · (1.5 − E_prey/E_max) · biome · cover · herd · pack · scarcity
+cover    = 0.6 for a rabbit where G > 36 kg, else 1
+herd     = 1 / (1 + 0.03 · (same-cell prey − 1)), social prey only
+pack     = 1 + 0.1 · kin within 3 cells (at most 5), social hunters only
+scarcity = n² / (n² + h²), n = living of the prey species, h = 0.002 · cells
 ```
 
-`cover` is 0.6 for a rabbit in a cell with `G > 36` kg, else 1. Probability at or above 1 always succeeds. A failed attempt leaves the prey where it is.
+`scarcity` stands for prey switching: hunters pass over what is rare. The meal is `0.9 · M_prey · 7 MJ/kg` up to `E max`; the rest stays as carrion.
 
-Energy gained: `0.9 · M_prey · 7 MJ/kg`, capped at `E max`. The rest of the carcass is lost.
+### Reproduction, death, return
 
-### Reproduction
+Breeding needs maturity, no cooldown, `E ≥ 0.7 · E max`, a breeding season of the species and room. Chance 0.1 per eligible day; each young takes `0.2 · E max` and the parent keeps at least `0.3 · E max`. Crowding counts hunters in a straight line and others through their habitat.
 
-Allowed when mature, cooldown is 0, `E ≥ 0.7 · E max`, the season is not winter and the surroundings are not crowded. Probability per eligible day 0.1. Each offspring starts with `0.2 · E max`, taken from the parent. The litter is limited so the parent keeps at least `0.3 · E max`.
+Causes of death: starvation, predation, old age, background, disaster, people. All but predation and starvation leave carrion (predation leaves what was not eaten).
 
-Crowding stands for territory, stress and competition for shelter. Without it the grazers overshot, ate the island bare and crashed, and wolves followed in most runs.
+On the last day of each year, a species the world began with that has fewer than 2 animals receives 4 newcomers from outside the island at a random habitat cell.
 
-### Death
+## Disasters
 
-Starvation (`E ≤ 0`), predation, old age, background. Each death records one cause.
+Random ones use their own seeded stream. `disasterRate` 0, 1 or 2 scales the chance; a user can trigger any kind at any time.
+
+| Kind | Days | Per year at rate 1 | Needs | Effect |
+|---|---|---|---|---|
+| Wildfire | 20 | 1.2 per summer day/90 | soil water < 60 | front spreads (chance 0.3) over dry plants; grass × 0.1; slow animals die 0.5, others 0.1, flyers 0 |
+| Flood | 10 | 2 per rainy day/40 | rain > 15 mm | low land within 14 cells: grass × 0.5, small non-swimmers die 0.3 |
+| Drought | 90 | 0.6 | summer | rain × 0.2 |
+| Hard winter | 45 | 0.6 | winter | −10 °C |
+| Storm | 2 | 2 | autumn, winter | flyers within 20 die 0.1, woods × 0.7, settlement stores × 0.5 |
+| Epidemic | 30 | 0.3 | | one species (the commonest at the cell, else overall) dies 0.015 per day |
+| Earthquake and wave | 2 | 0.05 | | beach within 25: animals die 0.5; people × 0.8, stores × 0.5 |
+| Ashfall | 180 | 0.03 | | −3 °C, plant growth × 0.5 |
+| Locusts | 30 | 0.4 | summer above 18 °C | a moving swarm of radius 3 eats 40% of plants per day |
+| Spill | 30 | 0.2 | a port exists | water within 8: plants × 0.9, animals die 0.03 per day |
+
+## Settlements
+
+Rule-based, at most 4, founded by the user (20 people) or by a crowded town.
+
+- Food: field surplus above 30% of capacity (10% per day, 14 MJ/kg), gathering (8 MJ per person, up to 80 people), plantations (5 MJ per cell), game and, for a port town, herring and carp. Each person needs 10 MJ a day. Hunger removes people; growth of 0.2% a day needs 45 days of stores.
+- Wood from forest and plantations. Every 5 days a settlement may clear one cell for a house, field or plantation, grassland first.
+- Stages: camp; village (30 people, 30 days of food); town (120 people, 20 fields); port town (250 people, 40 wood, a beach within 40 cells). Capacity 40, 150, 500, 1,500.
+- A town above 80% of capacity sends 20 settlers 30 or more cells away. Below 5 people a settlement is abandoned and its land returns to grass.
+- People hunt when stores fall below 180 days and drive off wolves near houses.
 
 ## Tick order
 
-1. Climate and soil water.
-2. Grass.
-3. Animals in an order shuffled by the seeded generator: age, pay cost, move, feed or hunt, reproduce, die. Newborns act from the next tick.
-4. Metrics and events.
+1. Climate, soil water, plants, carrion decay.
+2. Disasters.
+3. Settlements.
+4. Animals on ground that changed move to the nearest fit cell.
+5. Animals in an order shuffled by the seeded generator: age, pay cost, move, feed or hunt, reproduce, die. Newborns act from the next tick.
+6. Newcomers (last day of a year), events, metrics.
 
-User commands apply between two days. Added animals are adults at 70% of `E max`. Animals on cells painted as water or mountain move to the nearest walkable cell.
+User commands apply between two days.
 
-## Metrics
+## Metrics and events
 
-- Counts, births and deaths by species and cause.
-- Grass biomass (sum of G); animal biomass (count × M).
-- Living groups: how many of grass, rabbit, deer, wolf are present (0 to 4).
-- Shannon index `H = −Σ p_i ln p_i` over animal species counts. It ignores grass, and with three species it is a weak diversity measure.
-
-## Events
-
-Season change. Extinction: a species count reaches 0. Surge: at least 1.5 times the lowest count of the past 30 days. Crash: at most half of the highest. Both need a starting count of 10 or more. Drought: mean soil water below 20 mm for 14 days in a row. A user intervention is also an event and does not count as a surge.
+Counts, births and deaths by species and cause; grass on open land; animal biomass; people; living groups; Shannon index over animal species (3.04 for 21 equal ones). Events: season, extinction, surge, crash (both need a starting count of 10), soil drought (below 20 mm for 14 days), disaster start and end, arrival, settlement founded, advanced, abandoned, and user interventions.
 
 ## Default start
 
-192 × 192 cells, 4,000 rabbits, 300 deer, 12 wolves on random walkable cells.
+192 × 192 cells: 4,000 rabbits, 300 deer, 12 wolves, 1,500 voles, 40 beavers, 120 boar, 40 foxes, 8 lynx, 8 bears, 10 otters, 8 seals, 120 mallards, 12 herons, 30 storks, 30 owls, 6 eagles, 40 gulls, 800 frogs, 16 pike, 200 carp, 2,000 herring. Disaster rate 1. Smaller maps scale by area.
 
 ## Survey results
 
-Run with `cargo run --release -p life-core --example survey -- 40 5 default 200`.
+`cargo run --release -p life-core --example survey -- 40 5` (seeds 0 to 39, disasters on): all 21 species alive after 5 years in 40 of 40. These seeds were also used while tuning, and newcomers count as survival. Median mean counts for lynx (2), otter (1), seal (3), heron (4) show these last mainly through newcomers.
 
-| Seeds | Years | All three alive | Rabbits | Deer | Wolves | Median of the mean count |
-|---|---|---|---|---|---|---|
-| 200 to 239, not used for tuning | 5 | 85% | 100% | 100% | 85% | 7,592 / 286 / 12.8 |
-
-Wolves are few, so chance ends them in about one run of seven. Runs beyond five years and the other two map sizes were not surveyed.
-
-### Without wolves
-
-Ten seeds, three years, mean count of the last two years: deer rise from 175 to 318 with wolves to 421 to 566 without, and rabbits from 3,817 to 8,973 with wolves to 8,200 to 13,056 without. Both rose in all ten seeds.
-
-### Sensitivity
-
-Share of 20 seeds (0 to 19) with all three species alive after 5 years, one parameter changed at a time. Baseline 90%. With 20 seeds, differences below about 20 points can be chance.
-
-| Parameter | −20% | +20% |
-|---|---|---|
-| temp mean | 30% | 95% |
-| rain depth | 85% | 85% |
-| evapotranspiration | 85% | 85% |
-| grass capacity | 70% | 100% |
-| grass growth | 90% | 100% |
-| grass senescence | 100% | 80% |
-| grass half | 90% | 85% |
-| grass energy | 80% | 100% |
-| activity | 100% | 50% |
-| breeding chance | 100% | 100% |
-| birth energy | 80% | 90% |
-| cover factor | 85% | 80% |
-| meat energy | 80% | 95% |
-| rabbit catch chance | 85% | 75% |
-| deer catch chance | 80% | 80% |
-| rabbit crowd | 85% | 80% |
-| deer crowd | 85% | 70% |
-| wolf crowd | 80% | 80% |
-| wolf energy max | 85% | 90% |
-
-Rabbits and deer survived in every one of these runs. Wolves are the fragile part: they fail when the mean temperature drops (30%), when daily activity costs more (50%) and when the island carries less grass (70%).
+A 30-year run of one seed: on the default map most species persist but rabbits swing between tens and several hundred. On the 96 map many hunters and the rabbits stay near the newcomer number: **the small island is too small for this many species**. No sensitivity table exists for 0.2.0.
 
 ## Assumptions and limitations
 
-- One plant type; no nutrient cycle, trees or decomposers.
-- No sexes, genetics, evolution, disease, packs or herds. Crowding is a crude stand-in for territory.
-- Fixed adult mass for all ages.
-- Uniform weather; water does not flow.
-- Perfect perception within sight range.
+- Behaviour is a short list of rules, far simpler than real animals. No sexes, genetics, evolution or learning beyond prey switching.
+- One plant type; no nutrient cycle, trees or decomposers. Insects are a supply number, not a population.
+- No rivers, so no salmon run; no tides; uniform rain.
+- Settlements are a game-like rule set, not a model of human history.
 - Compressed space; predator numbers are not realistic densities.
-- Sensitive to parameters. A single run is one stochastic outcome; compare several seeds.
+- Sensitive to parameters. A single run is one stochastic outcome.
 
 ## Validation status
 
@@ -242,5 +232,5 @@ Rabbits and deer survived in every one of these runs. Wolves are the fragile par
 |---|---|---|
 | Verification | Unit tests per equation; energy bookkeeping (no energy created) | Done |
 | Qualitative | AC-03, AC-04; drought lowers grass; removing wolves raises rabbits | Done in tests, see [TEST_PLAN](TEST_PLAN.md) |
-| Sensitivity | 19 parameters ±20% over 20 seeds | Done, table above |
+| Sensitivity | Parameters ±20% | Not rerun for 0.2.0 |
 | Validation against data | Not planned for v1, so no accuracy claim | |

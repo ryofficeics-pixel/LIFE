@@ -1,14 +1,17 @@
 {
   "config": {
-    "deer": 75,
-    "rabbits": 500,
+    "animals": [
+      500,
+      75,
+      8
+    ],
+    "disasterRate": 0.0,
     "rainMult": 1.0,
     "seed": "golden",
     "size": 96,
-    "tempOffset": 0.0,
-    "wolves": 8
+    "tempOffset": 0.0
   },
   "days": 400,
-  "fnv1a64": "03208f2089b3f2d9",
-  "modelVersion": "0.1.0"
+  "fnv1a64": "4cc93505b19ba63c",
+  "modelVersion": "0.2.0"
 }

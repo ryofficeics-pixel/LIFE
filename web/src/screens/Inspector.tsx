@@ -3,7 +3,7 @@ import { client, useSim } from '../app/instance';
 import { TERRAIN_SWATCH } from '../render/palette';
 import { type CellReport, SPECIES, TERRAIN } from '../sim/protocol';
 import { HexMark, SpeciesMark } from '../ui/marks';
-import { ageText, animals } from '../ui/text';
+import { ageText, animals, count, STAGE_NAMES } from '../ui/text';
 import { Panel } from './Tools';
 
 const REFRESH_MS = 250;
@@ -30,7 +30,8 @@ export function Inspector({ cell, onClose }: { cell: number; onClose: () => void
   }, [cell, running, frame]);
 
   if (!report) return null;
-  const { terrain, grass, capacity, water, temperature, elevation, fertility } = report;
+  const { terrain, grass, capacity, water, temperature, elevation, fertility, settlement } = report;
+  const wet = TERRAIN[terrain] === 'Lake' || TERRAIN[terrain] === 'Sea';
   const living = SPECIES.map((s) => ({
     species: s,
     list: report.animals.filter((a) => a.species === s),
@@ -51,19 +52,23 @@ export function Inspector({ cell, onClose }: { cell: number; onClose: () => void
         {capacity > 0 && (
           <>
             <div>
-              <dt>Grass</dt>
+              <dt>{wet ? 'Water plants' : TERRAIN[terrain] === 'Field' ? 'Crop' : 'Grass'}</dt>
               <dd>
                 {grass.toFixed(1)} of {capacity.toFixed(0)} kg
               </dd>
             </div>
-            <div>
-              <dt>Soil water</dt>
-              <dd>{water.toFixed(0)} mm</dd>
-            </div>
-            <div>
-              <dt>Fertility</dt>
-              <dd>{Math.round(fertility * 100)}%</dd>
-            </div>
+            {!wet && (
+              <>
+                <div>
+                  <dt>Soil water</dt>
+                  <dd>{water.toFixed(0)} mm</dd>
+                </div>
+                <div>
+                  <dt>Fertility</dt>
+                  <dd>{Math.round(fertility * 100)}%</dd>
+                </div>
+              </>
+            )}
           </>
         )}
         <div>
@@ -71,6 +76,12 @@ export function Inspector({ cell, onClose }: { cell: number; onClose: () => void
           <dd>{Math.round(elevation * 100)}%</dd>
         </div>
       </dl>
+      {settlement && (
+        <p>
+          A {STAGE_NAMES[settlement.stage]} of {count(settlement.people)} people, with food for{' '}
+          {count(settlement.food / Math.max(settlement.people * 10, 1))} days.
+        </p>
+      )}
       {living.length === 0 ? (
         <p className="hint">No animals on this cell.</p>
       ) : (

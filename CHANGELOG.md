@@ -6,6 +6,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/). No release yet.
 
 ### Added
 
+- Model 0.2.0: 18 more species (21 in all) with their own habitat, food and season; herds, packs, ambush, winter sleep, migration, carrion and newcomers from outside.
+- Ten disasters, random or triggered.
+- Settlements that farm, plant, build, hunt, fish and grow from camp to port town.
+- Disaster and Settle tools, a settlement count and charts for every species.
+
+Saves and export files from model 0.1.0 cannot be opened.
+
 - MIT license.
 - Engine in Rust: seeded islands with eight biomes, seasons, rain, soil water, grass, and individual rabbits, deer and wolves. Equal seeds and commands give equal worlds.
 - Map with pan, zoom and an inspector; tools to add animals, paint biomes and change the climate.
