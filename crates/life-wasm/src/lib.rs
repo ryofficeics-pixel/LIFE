@@ -12,6 +12,11 @@ fn json(value: &impl Serialize) -> String {
     serde_json::to_string(value).expect("reports hold only plain values")
 }
 
+#[wasm_bindgen(js_name = modelVersion)]
+pub fn model_version() -> String {
+    life_core::MODEL_VERSION.into()
+}
+
 #[wasm_bindgen]
 pub struct Sim {
     engine: Engine,

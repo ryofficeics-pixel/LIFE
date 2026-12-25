@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { cellAt, cellCenter, mapExtent, neighbourToward } from './hex';
+import { cellAt, cellCenter, cellsAround, mapExtent, neighbourToward } from './hex';
 
 test('every cell centre maps back to its cell', () => {
   for (let cell = 0; cell < 32 * 32; cell++) {
@@ -24,4 +24,11 @@ test('keyboard steps stay on the map', () => {
   expect(neighbourToward(0, 'ArrowRight', 32)).toBe(1);
   expect(neighbourToward(33, 'ArrowDown', 32)).toBe(65);
   expect(neighbourToward(32 * 32 - 1, 'ArrowDown', 32)).toBe(32 * 32 - 1);
+});
+
+test('a brush covers full rings and stops at the edge', () => {
+  const middle = 16 * 32 + 16;
+  expect([0, 1, 2, 3].map((r) => cellsAround(middle, r, 32).length)).toEqual([1, 7, 19, 37]);
+  expect(cellsAround(middle + 32, 1, 32)).toHaveLength(7);
+  expect(cellsAround(0, 1, 32)).toEqual([0, 1, 32]);
 });

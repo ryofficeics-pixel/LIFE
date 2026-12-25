@@ -42,13 +42,26 @@ export class SimClient {
   private nextId = 1;
   private worker: Worker;
 
-  constructor(createWorker: () => Worker = spawn) {
-    this.worker = createWorker();
-    this.worker.onmessage = ({ data }: MessageEvent<Message>) => this.receive(data);
-    this.worker.onerror = (event) => {
+  constructor(private createWorker: () => Worker = spawn) {
+    this.worker = this.connect();
+  }
+
+  /** Replaces a worker that failed. The world has to be opened again. */
+  restart() {
+    this.worker.terminate();
+    this.queue = [];
+    this.worker = this.connect();
+    this.update({ ...EMPTY, failure: null });
+  }
+
+  private connect() {
+    const worker = this.createWorker();
+    worker.onmessage = ({ data }: MessageEvent<Message>) => this.receive(data);
+    worker.onerror = (event) => {
       event.preventDefault();
       this.fail(event.message || 'The engine stopped');
     };
+    return worker;
   }
 
   subscribe = (listener: () => void) => {
@@ -98,7 +111,6 @@ export class SimClient {
   step = () => this.request({ type: 'step' });
   command = (command: Command) => this.request({ type: 'command', command });
   inspect = (cell: number) => this.request({ type: 'inspect', cell });
-  check = (state: string) => this.request({ type: 'check', state });
   save = () => this.request({ type: 'save' });
 
   private receive(message: Message) {

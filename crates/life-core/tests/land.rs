@@ -74,6 +74,21 @@ fn every_seed_gives_an_island_with_every_biome() {
 }
 
 #[test]
+fn no_land_reaches_the_map_edge() {
+    for seed in 0..20 {
+        let engine = engine(96, &seed.to_string(), 1.0);
+        for (cell, terrain) in engine.world().terrain.iter().enumerate() {
+            let on_edge = [0, 95].contains(&(cell / 96)) || [0, 95].contains(&(cell % 96));
+            assert!(
+                !on_edge || *terrain == Terrain::Sea,
+                "seed {seed}, cell {cell}: {terrain:?} {}",
+                engine.world().elevation[cell]
+            );
+        }
+    }
+}
+
+#[test]
 fn sea_touches_the_edge_and_lakes_do_not() {
     let engine = engine(96, "meadow", 1.0);
     let grid = Grid::new(96);

@@ -85,8 +85,11 @@ impl World {
         let mut height = noise(n, span / 4.0, 5, rng);
         for (cell, h) in height.iter_mut().enumerate() {
             let from_center = |i: usize| ((2 * i + 1) as f64 / span - 1.0).abs();
-            let edge = from_center(cell / n).max(from_center(cell % n));
-            *h -= p.island_edge * smooth(((edge - 0.5) / 0.5).clamp(0.0, 1.0));
+            // A square with round corners: the fourth root of x^4 + y^4.
+            let (x, y) = (from_center(cell % n), from_center(cell / n));
+            let edge = (x * x * x * x + y * y * y * y).sqrt().sqrt();
+            let t = ((edge - 0.5) / 0.5).max(0.0);
+            *h -= p.island_edge * t * t;
         }
         let elevation = rank(&height);
         let fertility = rank(&noise(n, span / 9.0, 4, rng));

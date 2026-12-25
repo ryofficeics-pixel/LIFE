@@ -1,4 +1,4 @@
-import init, { Sim } from '../wasm/life_wasm.js';
+import init, { modelVersion, Sim } from '../wasm/life_wasm.js';
 import { daysDue } from './clock';
 import type { Land, Message, Opened, Replies, Request, ToWorker } from './protocol';
 
@@ -95,17 +95,16 @@ function pause() {
   clearTimeout(timer);
 }
 
-const describe = (world: Sim): Opened => ({
-  config: JSON.parse(world.configJson()),
-  day: world.day(),
-});
-
 function open(next: Sim): Opened {
   pause();
   sim?.free();
   sim = next;
   sentTerrain = -1;
-  const opened = describe(next);
+  const opened = {
+    config: JSON.parse(next.configJson()),
+    day: next.day(),
+    modelVersion: modelVersion(),
+  };
   size = opened.config.size;
   return opened;
 }
@@ -116,12 +115,6 @@ function handle(request: Request): Replies[Request['type']] {
       return open(Sim.create(JSON.stringify(request.config)));
     case 'load':
       return open(Sim.load(request.state));
-    case 'check': {
-      const candidate = Sim.load(request.state);
-      const opened = describe(candidate);
-      candidate.free();
-      return opened;
-    }
   }
   if (!sim) throw new Error('No world is open');
   switch (request.type) {

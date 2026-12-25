@@ -105,7 +105,7 @@ impl Default for Params {
             marsh_wetness: 0.92,
             lake_wetness: 0.97,
             beach_width: 2,
-            island_edge: 1.4,
+            island_edge: 2.5,
             biomes: [
                 biome(1.0, 1.0),
                 biome(0.4, 0.5),

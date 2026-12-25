@@ -85,7 +85,7 @@ const row = (day: number): MetricRow => ({
 async function open(client: SimClient, worker: FakeWorker) {
   const created = client.create(DEFAULT_CONFIG);
   await vi.waitFor(() => expect(worker.sent.at(-1)!.request.type).toBe('create'));
-  worker.emit({ type: 'reply', id: worker.sent.at(-1)!.id, ok: true, value: { config: DEFAULT_CONFIG, day: 0 } });
+  worker.emit({ type: 'reply', id: worker.sent.at(-1)!.id, ok: true, value: { config: DEFAULT_CONFIG, day: 0, modelVersion: '0.1.0' } });
   await created;
 }
 

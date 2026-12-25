@@ -108,8 +108,6 @@ export interface Frame {
 export type Request =
   | { type: 'create'; config: Config }
   | { type: 'load'; state: string }
-  /** Loads a snapshot, reports its config and day, and throws it away. */
-  | { type: 'check'; state: string }
   | { type: 'step' }
   | { type: 'run'; daysPerSecond: number }
   | { type: 'pause' }
@@ -120,12 +118,12 @@ export type Request =
 export interface Opened {
   config: Config;
   day: number;
+  modelVersion: string;
 }
 
 export interface Replies {
   create: Opened;
   load: Opened;
-  check: Opened;
   step: null;
   run: null;
   pause: null;

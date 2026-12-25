@@ -1,0 +1,873 @@
+:root {
+  --water-deep: #102a33;
+  --slate: #18373f;
+  --line: #64828a;
+  --hairline: #2c4d56;
+  --paper: #edf2e9;
+  --mist: #a9bdb8;
+  --amber: #f2b441;
+  --alarm: #ffa88c;
+  color-scheme: dark;
+  background: var(--water-deep);
+  color: var(--paper);
+  font: 16px/1.45 system-ui, sans-serif;
+  accent-color: var(--amber);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+}
+
+h1,
+h2,
+h3,
+p,
+ul,
+ol,
+dl,
+dd,
+fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+ul,
+ol {
+  list-style: none;
+}
+
+h1 {
+  font-size: 1.25rem;
+  line-height: 1.2;
+}
+
+h2 {
+  font-size: 1.0625rem;
+}
+
+h3 {
+  font-size: 1rem;
+}
+
+small {
+  color: var(--mist);
+  font-size: 0.8125rem;
+  font-weight: 400;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+.hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.hint {
+  color: var(--mist);
+  font-size: 0.875rem;
+}
+
+.problem {
+  color: var(--alarm);
+}
+
+/* Controls */
+
+button,
+.button,
+input[type='text'],
+input[type='number'] {
+  min-height: 44px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--slate);
+  color: var(--paper);
+  font: inherit;
+}
+
+button,
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 14px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+@media (hover: hover) {
+  button:hover:not(:disabled),
+  .button:hover,
+  .choice label:hover {
+    border-color: var(--paper);
+  }
+}
+
+button:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+button:disabled {
+  color: var(--mist);
+  border-color: var(--hairline);
+  cursor: default;
+}
+
+button.primary {
+  border-color: var(--amber);
+  background: var(--amber);
+  color: var(--water-deep);
+  font-weight: 600;
+}
+
+button.danger {
+  color: var(--alarm);
+}
+
+button[aria-pressed='true'],
+.choice label:has(:checked) {
+  border-color: var(--amber);
+  box-shadow: inset 0 -3px var(--amber);
+}
+
+input[type='text'],
+input[type='number'] {
+  width: 100%;
+  padding: 0 12px;
+  background: var(--water-deep);
+}
+
+input[type='range'] {
+  width: 100%;
+  min-height: 44px;
+  margin: 0;
+  cursor: pointer;
+}
+
+input[type='file'] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+:focus-visible,
+.choice label:has(:focus-visible),
+.button:has(:focus-visible) {
+  outline: 3px solid var(--amber);
+  outline-offset: 2px;
+}
+
+.choice input {
+  position: absolute;
+  opacity: 0;
+  inset: 0;
+  margin: 0;
+  cursor: pointer;
+}
+
+.choice legend,
+.numbers legend {
+  padding: 0 0 4px;
+  color: var(--mist);
+  font-size: 0.875rem;
+}
+
+.choice > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.choice label {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.mark {
+  width: 1em;
+  height: 1em;
+  flex: none;
+  vertical-align: -0.12em;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.actions.start {
+  justify-content: flex-start;
+}
+
+.slider {
+  display: grid;
+  grid-template-columns: 1fr auto;
+}
+
+.slider input {
+  grid-column: 1 / -1;
+}
+
+output,
+strong,
+td,
+dd,
+.ledger p {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Frame: the bar is below the content on phones and beside it from 800 px. */
+
+.app {
+  display: flex;
+  flex-direction: column-reverse;
+  height: 100dvh;
+}
+
+nav {
+  display: flex;
+  background: var(--slate);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+nav button {
+  flex: 1;
+  min-height: 52px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--mist);
+}
+
+nav button[aria-current] {
+  color: var(--paper);
+  font-weight: 600;
+  box-shadow: inset 0 3px var(--amber);
+}
+
+nav button:focus-visible {
+  outline-offset: -4px;
+}
+
+main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.screen {
+  flex: 1;
+  min-height: 0;
+}
+
+.notice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--line);
+  background: var(--slate);
+}
+
+.empty {
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  gap: 16px;
+  height: 100%;
+  max-width: 30rem;
+  margin: 0 auto;
+  padding: 24px;
+}
+
+.empty h1 {
+  font-size: 2.5rem;
+  letter-spacing: 0.08em;
+}
+
+/* World */
+
+.world {
+  position: relative;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto auto auto;
+  height: 100%;
+}
+
+.ledger {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 4px 12px;
+  padding: 8px 12px;
+}
+
+.ledger-title {
+  min-width: 0;
+}
+
+.ledger-title p {
+  white-space: nowrap;
+}
+
+/* A reason needs the full width. */
+.saving:has(.problem) {
+  grid-column: 1 / -1;
+  max-width: none;
+  justify-content: space-between;
+  text-align: left;
+}
+
+.ledger h1 {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.counts {
+  display: flex;
+  grid-column: 1 / -1;
+  order: 1;
+  gap: 16px;
+}
+
+.counts li {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+}
+
+.counts .mark {
+  align-self: center;
+}
+
+.counts span {
+  color: var(--mist);
+  font-size: 0.875rem;
+}
+
+.saving button {
+  flex: none;
+}
+
+.saving {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 15rem;
+  font-size: 0.875rem;
+  text-align: right;
+}
+
+.map {
+  position: relative;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.map canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: crosshair;
+}
+
+.map canvas:focus-visible {
+  outline-offset: -3px;
+}
+
+.zoom {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: grid;
+  gap: 6px;
+}
+
+.zoom button {
+  width: 44px;
+  padding: 0;
+  font-size: 1.25rem;
+}
+
+.message {
+  min-height: 1.5em;
+  padding: 0 12px;
+  color: var(--amber);
+  font-size: 0.875rem;
+}
+
+.controls {
+  display: grid;
+  gap: 8px;
+  padding: 4px 12px 10px;
+}
+
+.tools {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+
+.tools button {
+  padding: 0 4px;
+}
+
+.transport {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.transport > button {
+  padding: 0 10px;
+}
+
+.transport > .primary {
+  flex: 1;
+}
+
+.transport .choice > div {
+  flex-wrap: nowrap;
+  gap: 4px;
+}
+
+.transport .choice label {
+  padding: 0 6px;
+}
+
+.panel {
+  display: grid;
+  gap: 10px;
+  max-height: 42vh;
+  overflow-y: auto;
+  padding: 8px 12px 12px;
+  border-top: 1px solid var(--line);
+  background: var(--slate);
+}
+
+.panel > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.panel form {
+  display: grid;
+  gap: 8px;
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px 16px;
+}
+
+.facts dt {
+  color: var(--mist);
+  font-size: 0.875rem;
+}
+
+.animals {
+  display: grid;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.animals li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  font-size: 0.875rem;
+}
+
+.animals meter {
+  grid-column: 1 / -1;
+  width: 100%;
+  height: 8px;
+}
+
+/* Other screens */
+
+.page {
+  display: grid;
+  align-content: start;
+  gap: 16px;
+  width: 100%;
+  max-width: 46rem;
+  height: 100%;
+  overflow-y: auto;
+  padding: 16px 12px 32px;
+}
+
+.page.wide {
+  max-width: 90rem;
+}
+
+.page h1 {
+  font-size: 1.5rem;
+}
+
+.page section {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+
+.page section ul:not([class]) {
+  padding-left: 20px;
+  list-style: disc;
+}
+
+.page .message {
+  /* Not 0: a full grid would squeeze the row to nothing. */
+  min-height: auto;
+  padding: 0;
+}
+
+.worlds li {
+  display: grid;
+  gap: 8px;
+  padding: 14px 0;
+  border-top: 1px solid var(--hairline);
+}
+
+.worlds h3,
+.worlds p {
+  overflow-wrap: anywhere;
+}
+
+.check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  cursor: pointer;
+}
+
+.check input {
+  width: 22px;
+  height: 22px;
+  flex: none;
+}
+
+.events li {
+  display: grid;
+  gap: 2px;
+  padding: 10px 0 10px 14px;
+  border-left: 3px solid var(--hairline);
+}
+
+.events li + li {
+  border-top: 1px solid var(--hairline);
+}
+
+.events span {
+  color: var(--mist);
+  font-size: 0.875rem;
+}
+
+.events [data-group='you'] {
+  border-left-color: var(--amber);
+}
+
+.events [data-group='extinctions'] {
+  border-left-color: var(--alarm);
+}
+
+.charts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+  gap: 24px 28px;
+}
+
+.chart {
+  align-content: start;
+}
+
+.page .chart {
+  gap: 4px;
+}
+
+.chart header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+}
+
+.reading {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+  font-size: 0.875rem;
+}
+
+.reading > span:first-child {
+  min-width: 9.5rem;
+  color: var(--mist);
+}
+
+.key {
+  width: 16px;
+  height: 4px;
+  vertical-align: middle;
+}
+
+.chart svg[role='img'] {
+  display: block;
+  touch-action: pan-y;
+}
+
+.chart text {
+  fill: var(--mist);
+  font-size: 12px;
+}
+
+.chart polyline {
+  fill: none;
+  stroke-linejoin: round;
+  stroke-width: 2;
+}
+
+.grid {
+  stroke: var(--hairline);
+}
+
+.cross {
+  stroke: var(--mist);
+}
+
+.chart svg[role='img'] circle {
+  stroke: var(--water-deep);
+  stroke-width: 2;
+}
+
+.table {
+  max-height: 260px;
+  overflow: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+}
+
+th,
+td {
+  padding: 5px 8px;
+  border-bottom: 1px solid var(--hairline);
+  text-align: right;
+}
+
+th:first-child {
+  text-align: left;
+}
+
+thead th {
+  position: sticky;
+  top: 0;
+  background: var(--slate);
+}
+
+.bars {
+  display: grid;
+  gap: 10px;
+}
+
+.bars div {
+  display: grid;
+  grid-template-columns: 6.5rem 1fr;
+  align-items: center;
+}
+
+.bars dt {
+  font-size: 0.875rem;
+}
+
+.bars dd {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-right: 4.5rem;
+}
+
+.bars dd span {
+  height: 16px;
+  min-width: 2px;
+  flex: none;
+  border-radius: 0 4px 4px 0;
+  background: #d9743f;
+}
+
+/* Dialogs */
+
+dialog {
+  width: min(28rem, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--slate);
+  color: var(--paper);
+}
+
+dialog[open] {
+  display: grid;
+  gap: 14px;
+}
+
+dialog::backdrop {
+  background: rgb(8 22 28 / 72%);
+}
+
+.form {
+  display: grid;
+  gap: 12px;
+}
+
+.form > label,
+.seed label {
+  display: grid;
+  gap: 4px;
+}
+
+.seed {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: end;
+  gap: 8px;
+}
+
+.numbers {
+  display: grid;
+  gap: 6px;
+}
+
+.numbers label {
+  display: grid;
+  grid-template-columns: 1fr 8rem;
+  align-items: center;
+}
+
+@media (max-width: 799px) {
+  /* One row each, so the map stays large enough to aim at. */
+  .panel .choice > div {
+    flex-wrap: nowrap;
+    margin: 0 -12px;
+    overflow-x: auto;
+    padding: 5px 12px;
+    white-space: nowrap;
+  }
+
+  .panel .choice label {
+    flex: none;
+  }
+}
+
+@media (min-width: 800px) {
+  .app {
+    flex-direction: row;
+  }
+
+  nav {
+    flex-direction: column;
+    width: 104px;
+  }
+
+  nav button {
+    flex: none;
+    justify-content: flex-start;
+    padding: 0 16px;
+  }
+
+  nav button[aria-current] {
+    box-shadow: inset 3px 0 var(--amber);
+  }
+
+  .world {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto minmax(0, 1fr) auto auto;
+  }
+
+  .ledger,
+  .message,
+  .controls {
+    grid-column: 1 / -1;
+  }
+
+  .ledger {
+    grid-template-columns: minmax(12rem, 1fr) auto minmax(12rem, 1fr);
+    align-items: center;
+  }
+
+  .counts {
+    grid-column: auto;
+    order: 0;
+  }
+
+  .saving {
+    max-width: none;
+    justify-content: flex-end;
+  }
+
+  .map {
+    grid-row: 2;
+    grid-column: 1;
+  }
+
+  .panel {
+    grid-row: 2;
+    grid-column: 2;
+    align-content: start;
+    width: 320px;
+    max-height: none;
+    border-top: 0;
+    border-left: 1px solid var(--line);
+  }
+
+  .controls {
+    grid-template-columns: auto auto;
+    justify-content: space-between;
+  }
+
+  .tools {
+    grid-template-columns: repeat(4, 96px);
+  }
+
+  .transport > .primary {
+    flex: none;
+    width: 96px;
+  }
+
+  .page {
+    padding: 24px 28px 40px;
+  }
+}

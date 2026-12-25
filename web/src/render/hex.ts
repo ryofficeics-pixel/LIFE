@@ -43,3 +43,20 @@ export function neighbourToward(cell: number, key: ArrowKey, size: number): numb
   const inside = nextRow >= 0 && nextRow < size && nextCol >= 0 && nextCol < size;
   return inside ? nextRow * size + nextCol : cell;
 }
+
+/** All cells within `radius` steps, the way the paint tool changes them. */
+export function cellsAround(cell: number, radius: number, size: number): number[] {
+  const { x } = cellCenter(cell, size);
+  const row = Math.floor(cell / size);
+  const cells: number[] = [];
+  for (let r = Math.max(row - radius, 0); r <= Math.min(row + radius, size - 1); r++) {
+    // Each row away from the middle has one cell less.
+    const half = radius - Math.abs(r - row) / 2;
+    for (let col = Math.max((cell % size) - radius - 1, 0); col < size; col++) {
+      const near = cellCenter(r * size + col, size).x - x;
+      if (near > half) break;
+      if (near >= -half) cells.push(r * size + col);
+    }
+  }
+  return cells;
+}

@@ -1,26 +1,125 @@
-import { useState, useSyncExternalStore } from 'react';
-import { SimClient } from './sim/client';
-import { DEFAULT_CONFIG } from './sim/protocol';
+import { useEffect, useState } from 'react';
+import { useRegisterSW } from 'virtual:pwa-register/react';
+import { leaveWorld, messageOf } from './app/actions';
+import { session, useSession, useSim } from './app/instance';
+import { readPrefs, writePrefs } from './app/prefs';
+import { Data } from './screens/Data';
+import { Events } from './screens/Events';
+import { NewWorld } from './screens/NewWorld';
+import { Settings } from './screens/Settings';
+import { World } from './screens/World';
+import { ConfirmDialog } from './ui/dialog';
+
+const SCREENS = ['World', 'Data', 'Events', 'Settings'] as const;
+type Screen = (typeof SCREENS)[number];
+
+const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+function useSystemCalm() {
+  const [matches, setMatches] = useState(calm.matches);
+  useEffect(() => {
+    const update = () => setMatches(calm.matches);
+    calm.addEventListener('change', update);
+    return () => calm.removeEventListener('change', update);
+  }, []);
+  return matches;
+}
 
 export function App() {
-  const [client] = useState(() => new SimClient());
-  const { frame, failure } = useSyncExternalStore(client.subscribe, client.getState);
-  if (failure) return <main role="alert">The engine stopped: {failure}</main>;
+  const [screen, setScreen] = useState<Screen>('World');
+  const [creating, setCreating] = useState(false);
+  const [still, setStill] = useState(() => readPrefs().reducedMotion);
+  const systemCalm = useSystemCalm();
+  const failure = useSim((s) => s.failure);
+  const notice = useSession((s) => s.notice);
+
   return (
-    <main>
-      <h1>LIFE</h1>
-      {frame ? (
-        <>
-          <p>Day {frame.day}</p>
-          <button type="button" onClick={() => client.step()}>
-            Step
+    <div className="app">
+      <nav aria-label="Screens">
+        {SCREENS.map((name) => (
+          <button
+            key={name}
+            type="button"
+            aria-current={screen === name ? 'page' : undefined}
+            onClick={() => setScreen(name)}
+          >
+            {name}
           </button>
-        </>
-      ) : (
-        <button type="button" onClick={() => client.create({ ...DEFAULT_CONFIG, seed: 'life' })}>
-          Create world
-        </button>
+        ))}
+      </nav>
+      <main>
+        {failure && <Failure reason={failure} />}
+        <Update />
+        {notice && (
+          <div className="notice" role="status">
+            <p>{notice}</p>
+            <button type="button" onClick={session.dismiss}>
+              Dismiss
+            </button>
+          </div>
+        )}
+        {/* Stays mounted, so the camera and the tool survive a visit to another screen. */}
+        <div className="screen" hidden={screen !== 'World'}>
+          <World still={still || systemCalm} onCreate={() => setCreating(true)} />
+        </div>
+        {screen === 'Data' && <Data />}
+        {screen === 'Events' && <Events />}
+        {screen === 'Settings' && (
+          <Settings
+            still={still}
+            onStill={(next) => {
+              setStill(next);
+              writePrefs({ reducedMotion: next });
+            }}
+            onNew={() => setCreating(true)}
+            onOpened={() => setScreen('World')}
+          />
+        )}
+      </main>
+      {creating && (
+        <NewWorld
+          onClose={() => setCreating(false)}
+          onCreated={() => {
+            setCreating(false);
+            setScreen('World');
+          }}
+        />
       )}
-    </main>
+      <ConfirmDialog />
+    </div>
+  );
+}
+
+function Update() {
+  const {
+    needRefresh: [waiting],
+    updateServiceWorker,
+  } = useRegisterSW();
+  if (!waiting) return null;
+  const update = async () => {
+    await leaveWorld(() => updateServiceWorker(true));
+  };
+  return (
+    <div className="notice" role="status">
+      <p>A new version is ready.</p>
+      <button type="button" onClick={update}>
+        Save and update
+      </button>
+    </div>
+  );
+}
+
+function Failure({ reason }: { reason: string }) {
+  const [error, setError] = useState('');
+  return (
+    <div className="notice" role="alert">
+      <p>The engine stopped: {error || reason}. The last save is safe.</p>
+      <button
+        type="button"
+        onClick={() => session.recover().catch((e) => setError(messageOf(e)))}
+      >
+        Reload last save
+      </button>
+    </div>
   );
 }
