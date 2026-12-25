@@ -36,6 +36,7 @@ Ponytail plugin did not load in this session; its minimal-code rules were follow
 - Lynx, otter, seal and heron last mainly through yearly newcomers.
 - No sensitivity table for 0.2.0.
 - Worlds saved with 0.1.0 cannot be opened (kept, not deleted).
+- `wasm-opt` is off because its download fails in the cloud container.
 
 Survey and speed: [SCIENTIFIC_MODEL](docs/SCIENTIFIC_MODEL.md) and [TEST_PLAN](docs/TEST_PLAN.md).
 
@@ -50,12 +51,7 @@ Survey and speed: [SCIENTIFIC_MODEL](docs/SCIENTIFIC_MODEL.md) and [TEST_PLAN](d
 ## Not checked
 
 - Firefox, Safari, a real phone, a screen reader.
-- Survival beyond five years, and on the 96 and 288 maps.
-
-## Known limits
-
-- Wolves die out in about 15% of default worlds within five years. See [SCIENTIFIC_MODEL](docs/SCIENTIFIC_MODEL.md).
-- `wasm-opt` is off because its download fails in the cloud container.
+- A full survey beyond five years, and the 288 map.
 
 ## Standards
 
