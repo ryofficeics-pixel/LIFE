@@ -4,7 +4,7 @@ Last updated: 2026-12-25
 
 ## State
 
-Phases 0 to 6 built. Phase 7 (21 species, disasters, settlements; model 0.2.0) built on 2026-12-25. Live address: https://life-web-nine.vercel.app (hosted copy not yet checked for Phase 7).
+Phases 0 to 6 built. Phase 7 (21 species, disasters, settlements; model 0.2.0) built on 2026-12-25. Live address: https://life-web-nine.vercel.app (the 24 end-to-end tests passed against it on 2026-12-25).
 
 | Phase | Scope | Status |
 |---|---|---|
