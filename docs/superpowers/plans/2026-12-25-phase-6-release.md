@@ -26,6 +26,6 @@
 - [x] **4. Accessibility scan.** axe-core on every screen, panel and dialog; targets at least 44 px.
 - [x] **5. Speed.** Measure, profile, then fix only what the profile shows: pre-drawn animals, no repaint of a texture that is not visible.
 - [x] **6. Storage safety.** Ask for persistent storage after the first world.
-- [x] **7. Deployment.** `vercel.json` and `scripts/vercel-build.sh`.
+- [x] **7. Deployment.** `web/vercel.json` and `scripts/vercel-build.sh`.
 - [x] **8. Audits and documents.**
 - [ ] **9. AC-08.** Open the deployed address by hand, online and offline. Needs the owner to import the repository on Vercel.

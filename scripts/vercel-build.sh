@@ -1,6 +1,7 @@
 #!/bin/sh
 # Vercel's build image has Node but no Rust, and the WASM package is not in the repository.
 set -eu
+cd "$(dirname "$0")/.."
 
 command -v cc >/dev/null || dnf install -y gcc
 

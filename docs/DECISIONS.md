@@ -28,5 +28,5 @@
 | D24 | Import is checked by loading it, no separate check call | A `check` request | One code path decides what is a valid world |
 | D25 | No raw export of a world whose saves are all damaged | Raw export | Nothing can read such a file; the records stay in the browser |
 | D26 | `glob` override under `workbox-build` | Accept 4 moderate audit findings | Build-time only, and the build and offline test pass with it |
-| D27 | Vercel, set up by `vercel.json` and a build script | GitHub Pages; committing the built WASM | Owner chose Vercel; a build from source cannot go stale |
+| D27 | Vercel, set up by `web/vercel.json` and a build script | GitHub Pages; committing the built WASM | Owner chose Vercel; a build from source cannot go stale |
 | D28 | Hexagon icon as a placeholder | Generated logo | A logo is the owner's choice |

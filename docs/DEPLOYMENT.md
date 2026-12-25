@@ -29,10 +29,10 @@ CI uses the same setting, so its tests cover the file that would be deployed.
 
 ## Hosting
 
-Vercel, static files only, served from the root path. `vercel.json` holds every setting; `scripts/vercel-build.sh` installs Rust and wasm-pack, which the Vercel build image lacks, then builds.
+Vercel, static files only, served from the root path. `web/vercel.json` holds every setting; `scripts/vercel-build.sh` installs Rust and wasm-pack, which the Vercel build image lacks, then builds.
 
 1. Vercel, Add New, Project, import `ryofficeics-pixel/LIFE`.
-2. Leave Root Directory at the repository root and the build settings untouched.
+2. Keep `web` as the Root Directory, which Vercel picks by itself, and leave the build settings untouched. "Include files outside the Root Directory" must stay on, because the Rust code is outside.
 3. Deploy. Each later push to the production branch deploys again.
 
 The production branch is the repository's default branch unless changed in the project settings.
