@@ -1,6 +1,6 @@
 # Deployment
 
-Live: https://life-web-smoky.vercel.app (Vercel project `life-web`).
+Live: https://life-web-nine.vercel.app (Vercel project `life-web`).
 
 ## Prerequisites
 

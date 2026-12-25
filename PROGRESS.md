@@ -4,7 +4,7 @@ Last updated: 2026-12-25
 
 ## State
 
-Phases 0 to 6 are built and merged into the default branch. Live on Vercel: https://life-web-smoky.vercel.app. Commit `191cfdb`, 2026-12-25.
+Phases 0 to 6 are built and merged into the default branch. Live on Vercel: https://life-web-nine.vercel.app. Commit `fa1d007`, 2026-12-25.
 
 | Phase | Scope | Status |
 |---|---|---|
@@ -26,7 +26,7 @@ Phases 0 to 6 are built and merged into the default branch. Live on Vercel: http
 | `npm test` | 60 passed |
 | `npm run e2e` (Chromium, 360 × 800 and 1280 × 800) | 22 passed |
 | axe-core, by hand | 0 findings |
-| The same 22 end-to-end tests against https://life-web-smoky.vercel.app, offline reload included | 22 passed |
+| The same 22 end-to-end tests against https://life-web-nine.vercel.app, offline reload included | 22 passed |
 | Update notice across two builds, by hand | Saves, reloads, new version runs |
 | `cargo audit`, `npm audit` | 0 findings |
 
